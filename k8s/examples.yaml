@@ -1,0 +1,53 @@
+# Volume on NFS
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: game-data
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: game
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: game }
+  template:
+    metadata:
+      labels: { app: game }
+    spec:
+      containers:
+        - name: game
+          image: YOUR_ARM64_IMAGE
+          ports:
+            - containerPort: 27015
+              hostPort: 27015      # only for public access (game_udp_ports)
+              protocol: UDP
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: game-data }
+---
+# Private access: UDP over the tailnet only
+apiVersion: v1
+kind: Service
+metadata:
+  name: game
+  annotations:
+    tailscale.com/hostname: game
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  selector: { app: game }
+  ports:
+    - port: 27015
+      targetPort: 27015
+      protocol: UDP
