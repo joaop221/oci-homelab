@@ -1,29 +1,10 @@
-resource "oci_core_instance" "bastion" {
-  compartment_id      = var.compartment_ocid
-  availability_domain = local.ad
-  display_name        = "bastion"
-  shape               = "VM.Standard.E2.1.Micro"
-
-  create_vnic_details {
-    subnet_id              = oci_core_subnet.public.id
-    private_ip             = local.bastion_ip
-    assign_public_ip       = true
-    skip_source_dest_check = true
-  }
-  source_details {
-    source_type             = "image"
-    source_id               = data.oci_core_images.x86.images[0].id
-    boot_volume_size_in_gbs = 50
-  }
-  metadata = {
-    ssh_authorized_keys = var.ssh_public_key
-    user_data = base64encode(templatefile("${path.module}/cloud-init/bastion.sh", {
-      private_cidr = local.private_cidr
-      k8s_ip       = local.k8s_ip
-      udp_ports    = local.udp_open
-    }))
-  }
-  lifecycle { ignore_changes = [source_details[0].source_id] }
+resource "oci_bastion_bastion" "main" {
+  compartment_id               = var.compartment_ocid
+  target_subnet_id             = oci_core_subnet.private.id
+  bastion_type                 = "standard"
+  name                         = "homelab"
+  client_cidr_block_allow_list = [var.admin_cidr]
+  max_session_ttl_in_seconds   = 3600
 }
 
 resource "oci_core_instance" "nfs" {
@@ -55,7 +36,7 @@ resource "oci_core_volume" "nfs" {
   compartment_id      = var.compartment_ocid
   availability_domain = local.ad
   display_name        = "nfs-data"
-  size_in_gbs         = 50
+  size_in_gbs         = 100
 }
 
 resource "oci_core_volume_attachment" "nfs" {
@@ -97,9 +78,18 @@ resource "oci_core_instance" "k8s" {
   lifecycle { ignore_changes = [source_details[0].source_id] }
 }
 
-output "bastion_public_ip" {
-  value = oci_core_instance.bastion.public_ip
+output "bastion_id" {
+  value = oci_bastion_bastion.main.id
 }
-output "ssh_k8s" {
-  value = "ssh -J ubuntu@${oci_core_instance.bastion.public_ip} ubuntu@${local.k8s_ip}"
+
+output "k8s_instance_id" {
+  value = oci_core_instance.k8s.id
+}
+
+output "nfs_instance_id" {
+  value = oci_core_instance.nfs.id
+}
+
+output "k8s_private_ip" {
+  value = local.k8s_ip
 }
