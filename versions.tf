@@ -22,11 +22,11 @@ provider "oci" {
 }
 
 provider "kubernetes" {
-  config_path = pathexpand(var.kubeconfig_path)
+  config_path = var.deploy_addons ? pathexpand(var.kubeconfig_path) : null
 }
 
 provider "helm" {
   kubernetes = {
-    config_path = pathexpand(var.kubeconfig_path)
+    config_path = var.deploy_addons ? pathexpand(var.kubeconfig_path) : null
   }
 }

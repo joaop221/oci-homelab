@@ -17,7 +17,7 @@ data "oci_containerengine_node_pool_option" "available" {
   node_pool_k8s_version          = local.kubernetes_version
   node_pool_option_id            = "all"
   node_pool_os_arch              = "aarch64"
-  node_pool_os_type              = "Oracle Linux"
+  node_pool_os_type              = "OL8"
   should_list_all_patch_versions = true
 }
 
