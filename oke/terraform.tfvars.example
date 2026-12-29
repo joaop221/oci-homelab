@@ -1,0 +1,116 @@
+region                  = "sa-saopaulo-1"
+compartment_ocid        = "ocid1.compartment.oc1..example"
+object_storage_namespace = "example_namespace"
+velero_bucket_name       = "example-velero-backups"
+velero_s3_endpoint       = "https://example_namespace.compat.objectstorage.sa-saopaulo-1.oraclecloud.com"
+velero_chart_version     = "SET_A_PINNED_CHART_VERSION"
+velero_plugin_image      = "velero/velero-plugin-for-aws:SET_A_PINNED_VERSION"
+tailscale_chart_version  = "SET_A_PINNED_CHART_VERSION"
+tailscale_client_id      = "SET_LOCALLY"
+tailscale_client_secret  = "SET_LOCALLY"
+kubeconfig_path          = "~/.kube/config"
+kube_context             = "SET_CLUSTER_CONTEXT"
+
+cluster = {
+  id             = "ocid1.cluster.oc1..example"
+  name           = "games-cluster"
+  vcn_id         = "ocid1.vcn.oc1..example"
+  target_version = "SET_SUPPORTED_TARGET_VERSION"
+}
+
+node_pools = {
+  arm-system = {
+    id            = "ocid1.nodepool.oc1..example"
+    name          = "arm-system"
+    node_shape    = "VM.Standard.A1.Flex"
+    node_source_type = "IMAGE"
+    node_image_id = "SET_MATCHING_ARM_NODE_IMAGE_OCID"
+    size          = 1
+    nsg_ids       = ["ocid1.networksecuritygroup.oc1..example"]
+    boot_volume_size_in_gbs = 50
+    cycle_modes             = ["INSTANCE_REPLACE"]
+    is_node_cycling_enabled = true
+    maximum_surge           = "1"
+    maximum_unavailable     = "0"
+    shape_config = {
+      ocpus         = 1
+      memory_in_gbs = 6
+    }
+    placement_configs = [{
+      availability_domain = "SET_AVAILABILITY_DOMAIN"
+      subnet_id           = "ocid1.subnet.oc1..example"
+    }]
+  }
+  arm-workloads = {
+    id            = "ocid1.nodepool.oc1..example"
+    name          = "arm-workloads"
+    node_shape    = "VM.Standard.A1.Flex"
+    node_source_type = "IMAGE"
+    node_image_id = "SET_MATCHING_ARM_NODE_IMAGE_OCID"
+    size          = 3
+    nsg_ids       = ["ocid1.networksecuritygroup.oc1..example"]
+    boot_volume_size_in_gbs = 50
+    cycle_modes             = ["INSTANCE_REPLACE"]
+    is_node_cycling_enabled = true
+    maximum_surge           = "1"
+    maximum_unavailable     = "0"
+    shape_config = {
+      ocpus         = 3
+      memory_in_gbs = 18
+    }
+    placement_configs = [{
+      availability_domain = "SET_AVAILABILITY_DOMAIN"
+      subnet_id           = "ocid1.subnet.oc1..example"
+    }]
+  }
+}
+
+nsg_ingress_rules = {
+  ssh = {
+    id               = "SET_EXISTING_NSG_RULE_OCID"
+    network_group_id = "ocid1.networksecuritygroup.oc1..example"
+    port             = 22
+    current_source   = "SET_CURRENT_CIDR"
+    target_source    = "10.0.0.0/16"
+    stateless        = false
+  }
+  nfs = {
+    id               = "SET_EXISTING_NSG_RULE_OCID"
+    network_group_id = "ocid1.networksecuritygroup.oc1..example"
+    port             = 2049
+    current_source   = "SET_CURRENT_CIDR"
+    target_source    = "10.0.0.0/16"
+    stateless        = false
+  }
+  api = {
+    id               = "SET_EXISTING_NSG_RULE_OCID"
+    network_group_id = "ocid1.networksecuritygroup.oc1..example"
+    port             = 6443
+    current_source   = "SET_CURRENT_API_CIDR"
+    target_source    = "10.0.0.0/16"
+    stateless        = false
+  }
+}
+
+api_rule_key = "api"
+
+# Populate with the complete existing rule set if managing a security list.
+security_lists = {}
+
+persistent_volume_names = ["pvc-SET_EXISTING_PV_NAME"]
+
+# Use the actual provisioner from the existing StorageClass.
+smb_storage_class_name  = "smb"
+smb_storage_provisioner = "SET_EXISTING_PROVISIONER"
+
+# Keep false until the first import is applied and each removal is confirmed safe.
+remove_smb_nsg_rule       = false
+remove_smb_storage_class = false
+restrict_api_access      = false
+
+# Supply the existing TCP/445 NSG rule identity if it is attached to an NSG.
+smb_nsg_rule = {
+  id               = "SET_EXISTING_NSG_RULE_OCID"
+  network_group_id = "ocid1.networksecuritygroup.oc1..example"
+  source           = "SET_CURRENT_CIDR"
+}
