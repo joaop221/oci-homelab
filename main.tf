@@ -2,8 +2,42 @@ data "oci_identity_availability_domains" "ads" {
   compartment_id = var.compartment_ocid
 }
 
+data "oci_containerengine_cluster_option" "available" {
+  count = var.kubernetes_version == null ? 1 : 0
+
+  cluster_option_id              = "all"
+  compartment_id                 = var.compartment_ocid
+  should_list_all_patch_versions = true
+}
+
+data "oci_containerengine_node_pool_option" "available" {
+  count = var.node_image_id == null ? 1 : 0
+
+  compartment_id                 = var.compartment_ocid
+  node_pool_k8s_version          = local.kubernetes_version
+  node_pool_option_id            = "all"
+  node_pool_os_arch              = "aarch64"
+  node_pool_os_type              = "Oracle Linux"
+  should_list_all_patch_versions = true
+}
+
 locals {
   availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
+  # Zero-padding makes lexical sorting select the numerically latest semantic version.
+  kubernetes_version = var.kubernetes_version != null ? var.kubernetes_version : split("|", reverse(sort([
+    for version in data.oci_containerengine_cluster_option.available[0].kubernetes_versions :
+    format(
+      "%03d.%03d.%03d|%s",
+      tonumber(split(".", trimprefix(version, "v"))[0]),
+      tonumber(split(".", trimprefix(version, "v"))[1]),
+      tonumber(split(".", trimprefix(version, "v"))[2]),
+      version
+    )
+  ]))[0])[1]
+  node_image_id = var.node_image_id != null ? var.node_image_id : [
+    for source in data.oci_containerengine_node_pool_option.available[0].sources :
+    source.image_id if source.source_type == "IMAGE"
+  ][0]
   free_tier_arm_ocpus = (
     var.system_pool.size * var.system_pool.ocpus +
     var.general_pool.size * var.general_pool.ocpus
@@ -29,14 +63,11 @@ resource "terraform_data" "addons_config" {
     precondition {
       condition = alltrue([
         try(trimspace(var.tenancy_ocid), "") != "",
-        try(trimspace(var.velero_chart_version), "") != "",
-        try(trimspace(var.nfs_csi_chart_version), "") != "",
         try(trimspace(var.velero_plugin_image), "") != "",
-        try(trimspace(var.tailscale_chart_version), "") != "",
         try(trimspace(nonsensitive(var.tailscale_client_id)), "") != "",
         try(trimspace(nonsensitive(var.tailscale_client_secret)), "") != ""
       ])
-      error_message = "Set tenancy_ocid, the Velero/NFS CSI/Tailscale chart versions, the Velero plugin image, and Tailscale OAuth credentials when deploy_addons=true."
+      error_message = "Set tenancy_ocid, the Velero plugin image, and Tailscale OAuth credentials when deploy_addons=true."
     }
   }
 }
@@ -77,9 +108,9 @@ module "oke" {
   compartment_ocid          = var.compartment_ocid
   availability_domain       = local.availability_domain
   cluster_name              = var.cluster_name
-  kubernetes_version        = var.kubernetes_version
+  kubernetes_version        = local.kubernetes_version
   cluster_api_private       = var.cluster_api_private
-  node_image_id             = var.node_image_id
+  node_image_id             = local.node_image_id
   ssh_public_key            = var.ssh_public_key
   system_pool               = var.system_pool
   general_pool              = var.general_pool

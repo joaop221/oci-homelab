@@ -108,12 +108,14 @@ variable "cluster_name" {
 
 variable "kubernetes_version" {
   type        = string
-  description = "Kubernetes version supported by OKE in the selected region."
+  default     = null
+  description = "Optional Kubernetes version. When null, use the latest version available in the selected region."
 }
 
 variable "node_image_id" {
   type        = string
-  description = "OKE-compatible ARM64 node image OCID matching kubernetes_version."
+  default     = null
+  description = "Optional OKE-compatible ARM64 node image OCID. When null, use an Oracle Linux image available for the selected Kubernetes version."
 }
 
 variable "node_boot_volume_size_gbs" {
@@ -267,13 +269,13 @@ variable "velero_iam_policy_name" {
 variable "velero_chart_version" {
   type        = string
   default     = null
-  description = "Pinned Velero Helm chart version, required when deploy_addons is enabled."
+  description = "Optional Velero Helm chart version. When null, Helm installs the latest version."
 }
 
 variable "nfs_csi_chart_version" {
   type        = string
   default     = null
-  description = "Pinned NFS CSI Helm chart version, required when deploy_addons is enabled."
+  description = "Optional NFS CSI Helm chart version. When null, Helm installs the latest version."
 }
 
 variable "velero_plugin_image" {
@@ -297,7 +299,7 @@ variable "velero_backup_ttl" {
 variable "tailscale_chart_version" {
   type        = string
   default     = null
-  description = "Pinned Tailscale operator Helm chart version, required when deploy_addons is enabled."
+  description = "Optional Tailscale operator Helm chart version. When null, Helm installs the latest version."
 }
 
 variable "tailscale_client_id" {

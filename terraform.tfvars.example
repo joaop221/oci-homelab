@@ -6,8 +6,11 @@ ssh_public_key           = "ssh-ed25519 AAAA..."
 admin_cidr               = "203.0.113.10/32"
 
 cluster_name       = "homelab-oke"
-kubernetes_version = "SET_SUPPORTED_VERSION"
-node_image_id      = "ocid1.image.oc1..SET_ARM64_OKE_NODE_IMAGE"
+# By default, Terraform selects the latest OKE-supported Kubernetes version
+# and a compatible ARM64 Oracle Linux node image for the selected region.
+# Set these to pin specific versions/images if needed.
+# kubernetes_version = "v1.x.y"
+# node_image_id      = "ocid1.image.oc1..example"
 
 # Default pool sum: 2 A1 OCPUs / 12 GB RAM, plus 2 x 50 GB worker boot volumes.
 system_pool = {
@@ -38,9 +41,10 @@ enforce_free_tier_limits     = true
 # Enabling addons also creates a dedicated IAM user/key and Velero Kubernetes Secret.
 deploy_addons                   = false
 kubeconfig_path                 = "~/.kube/config"
-velero_chart_version            = "SET_PINNED_CHART_VERSION"
 velero_plugin_image             = "velero/velero-plugin-for-aws:SET_PINNED_VERSION"
-nfs_csi_chart_version           = "SET_PINNED_CHART_VERSION"
-tailscale_chart_version         = "SET_PINNED_CHART_VERSION"
 tailscale_client_id             = "SET_LOCALLY"
 tailscale_client_secret         = "SET_LOCALLY"
+# Optional chart pins; leave unset to use the latest chart versions.
+# velero_chart_version    = "x.y.z"
+# nfs_csi_chart_version   = "x.y.z"
+# tailscale_chart_version = "x.y.z"

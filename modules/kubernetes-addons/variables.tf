@@ -42,12 +42,14 @@ variable "velero_s3_secret_key" {
 
 variable "velero_chart_version" {
   type        = string
-  description = "Pinned version of the upstream Velero Helm chart."
+  default     = null
+  description = "Optional version of the upstream Velero Helm chart; null selects the latest version."
 }
 
 variable "nfs_csi_chart_version" {
   type        = string
-  description = "Pinned version of the upstream NFS CSI Helm chart."
+  default     = null
+  description = "Optional version of the upstream NFS CSI Helm chart; null selects the latest version."
 }
 
 variable "velero_plugin_image" {
@@ -67,7 +69,8 @@ variable "velero_backup_ttl" {
 
 variable "tailscale_chart_version" {
   type        = string
-  description = "Pinned version of the Tailscale operator Helm chart."
+  default     = null
+  description = "Optional version of the Tailscale operator Helm chart; null selects the latest version."
 }
 
 variable "tailscale_client_id" {

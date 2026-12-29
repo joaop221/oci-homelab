@@ -78,7 +78,7 @@ flowchart TB
 - An SSH public key
 - Network access to the private OKE API if the private API endpoint is retained
 
-The addon deployment also requires chart versions and, for Tailscale, OAuth client credentials.
+Chart versions default to the latest available release; pin them in `terraform.tfvars` for reproducible deployments. The addon deployment also requires a Velero plugin image and, for Tailscale, OAuth client credentials.
 
 ## Quick start
 
@@ -96,11 +96,10 @@ cp terraform.tfvars.example terraform.tfvars
 - `object_storage_namespace`
 - `ssh_public_key`
 - `admin_cidr`
-- `kubernetes_version`
-- `node_image_id`
 - A globally unique `velero_bucket_name`
 
 Use your current public IP as `admin_cidr`, for example `203.0.113.10/32`.
+Terraform selects the latest OKE-supported Kubernetes version and a compatible ARM64 Oracle Linux node image for the configured region. Set `kubernetes_version` and `node_image_id` explicitly in `terraform.tfvars` if you want to pin them.
 
 3. Initialize and validate Terraform:
 
@@ -137,13 +136,12 @@ The infrastructure is deployed in a first phase with `deploy_addons = false`. Af
 ```hcl
 deploy_addons             = true
 kubeconfig_path           = "~/.kube/config"
-velero_chart_version      = "SET_PINNED_CHART_VERSION"
 velero_plugin_image       = "velero/velero-plugin-for-aws:SET_PINNED_VERSION"
-nfs_csi_chart_version     = "SET_PINNED_CHART_VERSION"
-tailscale_chart_version   = "SET_PINNED_CHART_VERSION"
 tailscale_client_id       = "SET_LOCALLY"
 tailscale_client_secret   = "SET_LOCALLY"
 ```
+
+Chart version variables are optional; omit them to install the latest chart versions, or set them to pin releases.
 
 Create a Tailscale OAuth client authorized to manage the operator's tagged devices, then apply:
 
