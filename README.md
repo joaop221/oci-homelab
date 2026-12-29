@@ -1,6 +1,6 @@
 # OKE v3: private cluster, NFS, and Velero
 
-This is the repository's primary Terraform root. It does not share state with [`oke/`](./oke/README.md), which manages an existing cluster or the legacy k3s configuration in [`k3s/`](./k3s/README.md).
+This repository provisions a new OKE cluster, an NFS server, and Velero-related infrastructure. The infrastructure is managed from the repository root; Kubernetes addons are managed separately from [`addons/`](./addons/). The former standalone k3s and import-first OKE configurations have been removed.
 
 ## What it creates
 
@@ -81,4 +81,4 @@ Velero's `defaultVolumesToFsBackup` and node agent enable file-system backups of
 
 Use the OCI Console or CLI to create a short-lived managed SSH session targeting the NFS instance or a worker. For the NFS VM, use the `bastion_id` and `nfs_instance_id` outputs with `oci bastion session create-managed-ssh`. The default SSH ingress is limited to the VCN, while the managed Bastion client allow-list uses `admin_cidr`.
 
-The NFS data volume is separate from the VM boot volume. When growing it, extend the filesystem on the NFS VM after applying (for ext4: `sudo resize2fs /dev/oracleoci/oraclevdb`). Tailscale OAuth credentials can be retained in the addons Terraform/Helm state. Back up state and data before destroying either Terraform root. No remote Terraform backend is configured; protect and back up both local state files.
+The NFS data volume is separate from the VM boot volume. When growing it, extend the filesystem on the NFS VM after applying (for ext4: `sudo resize2fs /dev/oracleoci/oraclevdb`). Tailscale OAuth credentials can be retained in the addons Terraform/Helm state. Back up state and data before destroying the infrastructure or addons. No remote Terraform backend is configured; protect and back up both local state files.
