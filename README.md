@@ -8,7 +8,7 @@ This repository provisions a new OKE cluster, an NFS server, and optional Kubern
 - A basic OKE cluster with a configurable private or public API endpoint and two separately sized ARM Ampere A1 Flex node pools.
 - An x86 AMD `VM.Standard.E2.1.Micro` NFS server with a configurable, separately attached block volume.
 - A private Object Storage bucket for Velero, which can be disabled if an existing bucket is used.
-- An optional local module in `modules/kubernetes-addons/` installs Helm releases for Tailscale, Velero with filesystem backups and a daily schedule, and the NFS CSI driver plus its `nfs` StorageClass. Set `deploy_addons = true` to include it in the root Terraform state and apply.
+- When `deploy_addons = true`, a dedicated IAM user, group, bucket-scoped policy, and S3-compatible Customer Secret Key for Velero. The key is passed to the optional local module in `modules/kubernetes-addons/`, which creates the Kubernetes Secret and installs Tailscale, Velero, and the NFS CSI driver plus its `nfs` StorageClass.
 
 ## Free-tier sizing and billing
 
@@ -22,9 +22,9 @@ The private API default means Terraform must run from a machine with network acc
 
 1. Configure the OCI CLI profile and install Terraform, OCI CLI, `kubectl`, and Helm. Use an OKE node image that matches both the ARM architecture and the selected Kubernetes version.
 2. Select an available OKE Kubernetes version and the matching ARM64 OKE node image OCID in the region. Set both in `terraform.tfvars`; the node image must match the cluster version.
-3. Configure `terraform.tfvars` from `terraform.tfvars.example`. Set the Object Storage namespace, SSH public key, and your current public IP as `admin_cidr`.
+3. Configure `terraform.tfvars` from `terraform.tfvars.example`. Set `compartment_ocid`, the tenancy's `tenancy_ocid`, Object Storage namespace, SSH public key, and your current public IP as `admin_cidr`. If reusing a bucket in a different compartment, set `velero_bucket_compartment_ocid` too.
 4. To deploy addons, create a Tailscale OAuth client permitted to manage the operator's tagged devices. Keep its credentials in the ignored root `terraform.tfvars`.
-5. Create OCI S3-compatible customer secret keys for Object Storage. Keep them out of source control and Terraform state.
+5. To deploy addons, the OCI identity used by Terraform needs permission to create IAM users, groups, user-group memberships, customer secret keys, and policies in the tenancy. The generated Velero credentials are stored in Terraform state; configure a protected remote backend and migrate the state before setting `deploy_addons = true`.
 
 ## Deploy infrastructure
 
@@ -50,28 +50,18 @@ oci ce cluster create-kubeconfig \
 
 If `cluster_api_private = true`, run this command and any apply with `deploy_addons = true` from a machine that can route to the private API endpoint. `region` is also present in the input tfvars.
 
-## Set up Velero credentials and install charts
+## Install addons and create Velero credentials
 
-Before enabling `deploy_addons`, create the `velero-credentials` secret in the target cluster. The secret's `cloud` key must contain the AWS-compatible credentials file for OCI's S3-compatible API, for example:
-
-```ini
-[default]
-aws_access_key_id=YOUR_CUSTOMER_SECRET_KEY_ACCESS_KEY
-aws_secret_access_key=YOUR_CUSTOMER_SECRET_KEY_SECRET
-```
-
-Keep the file outside the repository. Fill the chart versions, plugin image, and Tailscale OAuth credentials in the ignored root `terraform.tfvars`, set `deploy_addons = true`, and apply from the repository root:
+After the cluster is reachable using the kubeconfig, fill the chart versions, plugin image, and Tailscale OAuth credentials in the ignored root `terraform.tfvars`, then set `deploy_addons = true`. Terraform creates a dedicated IAM user and Customer Secret Key, grants access only to the configured backup bucket, creates the `velero-credentials` Kubernetes Secret, and installs the charts:
 
 ```sh
-kubectl create namespace velero --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n velero create secret generic velero-credentials \
-  --from-file=cloud=/secure/path/velero-cloud-credentials
-
 terraform plan
 terraform apply
 ```
 
-For a new cluster, this is a second apply from the root: the cluster and kubeconfig must exist, and the Velero credentials Secret must be created first. If the cluster is already reachable and the kubeconfig and Secret exist, enable `deploy_addons` to include the addons in the same root apply as other infrastructure changes.
+For a new cluster, this is a second apply from the root after creating the kubeconfig. The OCI identity used by Terraform must be able to create the IAM resources in the tenancy. Change `velero_iam_user_name`, `velero_iam_group_name`, or `velero_iam_policy_name` in `terraform.tfvars` if their defaults conflict with existing tenancy names.
+
+After addons are deployed, changing `deploy_addons` back to `false` removes their Helm releases, Kubernetes Secret, IAM policy, group, user, and Customer Secret Key. Leave it enabled while you want those resources to remain managed.
 
 Velero's `defaultVolumesToFsBackup` and node agent enable file-system backups of pod-mounted volumes, including future PVs. This is not a storage-level snapshot: a volume must be mounted by a running pod for file-system backup. Validate a backup and restore before relying on the schedule. The NFS CSI provisioner creates subdirectories under `/srv/nfs`; `reclaimPolicy = Retain` preserves them when a PVC is removed.
 
@@ -79,4 +69,4 @@ Velero's `defaultVolumesToFsBackup` and node agent enable file-system backups of
 
 Use the OCI Console or CLI to create a short-lived managed SSH session targeting the NFS instance or a worker. For the NFS VM, use the `bastion_id` and `nfs_instance_id` outputs with `oci bastion session create-managed-ssh`. The default SSH ingress is limited to the VCN, while the managed Bastion client allow-list uses `admin_cidr`.
 
-The NFS data volume is separate from the VM boot volume. When growing it, extend the filesystem on the NFS VM after applying (for ext4: `sudo resize2fs /dev/oracleoci/oraclevdb`). Tailscale OAuth credentials can be retained in the root Terraform state. Back up state and data before destroying the infrastructure. No remote Terraform backend is configured; protect and back up the local state file.
+The NFS data volume is separate from the VM boot volume. When growing it, extend the filesystem on the NFS VM after applying (for ext4: `sudo resize2fs /dev/oracleoci/oraclevdb`). Tailscale OAuth credentials and the generated Velero Customer Secret Key are retained in the root Terraform state; `sensitive` values are still present in state. OCI only returns a Customer Secret Key when it is created, so losing the state requires replacing the key and updating the Velero Secret. Back up state and data before destroying the infrastructure. No remote Terraform backend is configured; do not enable addons until you have migrated the state to a protected backend with restricted access and encryption at rest.

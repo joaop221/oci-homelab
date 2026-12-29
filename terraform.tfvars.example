@@ -1,5 +1,6 @@
 region                   = "sa-saopaulo-1"
 compartment_ocid         = "ocid1.compartment.oc1..example"
+tenancy_ocid             = "ocid1.tenancy.oc1..example"
 object_storage_namespace = "your_object_storage_namespace"
 ssh_public_key           = "ssh-ed25519 AAAA..."
 admin_cidr               = "203.0.113.10/32"
@@ -25,13 +26,15 @@ create_bastion               = true
 create_nat_gateway           = true
 create_velero_bucket         = true
 velero_bucket_name           = "choose-a-globally-unique-name"
+# Set this only when reusing a bucket from a different compartment.
+# velero_bucket_compartment_ocid = "ocid1.compartment.oc1..example"
 nfs_boot_volume_size_gbs     = 50
 nfs_data_volume_size_gbs     = 50
 node_boot_volume_size_gbs    = 50
 enforce_free_tier_limits     = true
 
-# Addons are optional. First apply the cluster, create its kubeconfig, and add
-# the Velero credentials Secret to Kubernetes before enabling this.
+# Addons are optional. First apply the cluster and create its kubeconfig.
+# Enabling addons also creates a dedicated IAM user/key and Velero Kubernetes Secret.
 deploy_addons                   = false
 kubeconfig_path                 = "~/.kube/config"
 velero_chart_version            = "SET_PINNED_CHART_VERSION"

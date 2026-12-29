@@ -8,6 +8,12 @@ variable "compartment_ocid" {
   description = "Compartment for the network, instances, OKE cluster, and bucket."
 }
 
+variable "tenancy_ocid" {
+  type        = string
+  default     = null
+  description = "Tenancy OCID required when deploy_addons creates the dedicated Velero IAM identity."
+}
+
 variable "object_storage_namespace" {
   type        = string
   description = "Object Storage namespace for the Velero bucket."
@@ -80,6 +86,12 @@ variable "velero_bucket_name" {
   type        = string
   default     = "homelab-velero-backups"
   description = "Bucket name unique within the Object Storage namespace."
+}
+
+variable "velero_bucket_compartment_ocid" {
+  type        = string
+  default     = null
+  description = "Compartment OCID for an existing Velero bucket; defaults to compartment_ocid."
 }
 
 variable "cluster_name" {
@@ -226,6 +238,24 @@ variable "velero_credentials_secret_name" {
   type        = string
   default     = "velero-credentials"
   description = "Kubernetes Secret in the Velero namespace containing the key `cloud`."
+}
+
+variable "velero_iam_user_name" {
+  type        = string
+  default     = "homelab-velero"
+  description = "Unique tenancy-wide IAM user name for Velero's S3-compatible credentials."
+}
+
+variable "velero_iam_group_name" {
+  type        = string
+  default     = "homelab-velero"
+  description = "Unique tenancy-wide IAM group name for Velero's bucket policy."
+}
+
+variable "velero_iam_policy_name" {
+  type        = string
+  default     = "homelab-velero-object-storage"
+  description = "Unique tenancy-wide policy name for Velero's bucket access."
 }
 
 variable "velero_chart_version" {

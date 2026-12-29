@@ -51,13 +51,36 @@ resource "kubernetes_storage_class_v1" "nfs" {
   depends_on = [helm_release.nfs_csi]
 }
 
+resource "kubernetes_namespace_v1" "velero" {
+  metadata {
+    name = "velero"
+  }
+}
+
+resource "kubernetes_secret_v1" "velero_credentials" {
+  metadata {
+    name      = var.velero_credentials_secret_name
+    namespace = kubernetes_namespace_v1.velero.metadata[0].name
+  }
+
+  type = "Opaque"
+
+  data = {
+    cloud = <<-EOT
+      [default]
+      aws_access_key_id=${var.velero_s3_access_key}
+      aws_secret_access_key=${var.velero_s3_secret_key}
+    EOT
+  }
+}
+
 resource "helm_release" "velero" {
   name             = "velero"
   repository       = "https://vmware-tanzu.github.io/helm-charts"
   chart            = "velero"
   version          = var.velero_chart_version
   namespace        = "velero"
-  create_namespace = true
+  create_namespace = false
 
   values = [
     yamlencode({
@@ -96,4 +119,6 @@ resource "helm_release" "velero" {
       }
     })
   ]
+
+  depends_on = [kubernetes_secret_v1.velero_credentials]
 }

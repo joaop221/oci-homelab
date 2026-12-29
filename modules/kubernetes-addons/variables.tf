@@ -28,6 +28,18 @@ variable "velero_credentials_secret_name" {
   description = "Kubernetes Secret in the Velero namespace containing the key `cloud`."
 }
 
+variable "velero_s3_access_key" {
+  type        = string
+  sensitive   = true
+  description = "OCI Customer Secret Key access key generated for Velero."
+}
+
+variable "velero_s3_secret_key" {
+  type        = string
+  sensitive   = true
+  description = "OCI Customer Secret Key secret generated for Velero."
+}
+
 variable "velero_chart_version" {
   type        = string
   description = "Pinned version of the upstream Velero Helm chart."
