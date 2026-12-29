@@ -1,6 +1,6 @@
 # OKE v3: private cluster, NFS, and Velero
 
-This repository provisions a new OKE cluster, an NFS server, and optional Kubernetes addons, all managed from the repository root. The former standalone k3s and import-first OKE configurations have been removed.
+This repository provisions an OKE cluster, an NFS server, and optional Kubernetes addons through focused Terraform modules: `modules/network` (VCN, subnets, gateways, security lists, and Bastion), `modules/compute` (NFS server and data volume), `modules/oke` (cluster, node pools, and access outputs), and `modules/object-storage` (Velero bucket and IAM access). The former standalone k3s and import-first OKE configurations have been removed.
 
 ## What it creates
 
@@ -9,6 +9,8 @@ This repository provisions a new OKE cluster, an NFS server, and optional Kubern
 - An x86 AMD `VM.Standard.E2.1.Micro` NFS server with a configurable, separately attached block volume.
 - A private Object Storage bucket for Velero, which can be disabled if an existing bucket is used.
 - When `deploy_addons = true`, a dedicated IAM user, group, bucket-scoped policy, and S3-compatible Customer Secret Key for Velero. The key is passed to the optional local module in `modules/kubernetes-addons/`, which creates the Kubernetes Secret and installs Tailscale, Velero, and the NFS CSI driver plus its `nfs` StorageClass.
+
+The root configuration wires the modules together and retains the public input variables and output names.
 
 ## Free-tier sizing and billing
 

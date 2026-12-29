@@ -1,0 +1,10 @@
+variable "compartment_ocid" { type = string }
+variable "availability_domain" { type = string }
+variable "worker_subnet_id" { type = string }
+variable "worker_subnet_cidr" { type = string }
+variable "ssh_public_key" { type = string }
+variable "nfs_image_id" { type = string }
+variable "nfs_vm_shape" { type = string }
+variable "nfs_private_ip" { type = string }
+variable "nfs_boot_volume_size_gbs" { type = number }
+variable "nfs_data_volume_size_gbs" { type = number }

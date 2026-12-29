@@ -1,11 +1,3 @@
-locals {
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
-}
-
-data "oci_identity_availability_domains" "ads" {
-  compartment_id = var.compartment_ocid
-}
-
 resource "oci_core_vcn" "main" {
   compartment_id = var.compartment_ocid
   cidr_blocks    = [var.vcn_cidr]
@@ -92,7 +84,6 @@ resource "oci_core_security_list" "workers" {
       max = 6443
     }
   }
-
 }
 
 resource "oci_core_security_list" "api" {
@@ -140,4 +131,14 @@ resource "oci_core_subnet" "api" {
   prohibit_public_ip_on_vnic = var.cluster_api_private
   route_table_id             = var.cluster_api_private ? oci_core_route_table.private.id : oci_core_route_table.api_public[0].id
   security_list_ids          = [oci_core_security_list.api.id]
+}
+
+resource "oci_bastion_bastion" "main" {
+  count                        = var.create_bastion ? 1 : 0
+  compartment_id               = var.compartment_ocid
+  target_subnet_id             = oci_core_subnet.workers.id
+  bastion_type                 = "standard"
+  name                         = "${var.cluster_name}-bastion"
+  client_cidr_block_allow_list = [var.admin_cidr]
+  max_session_ttl_in_seconds   = 10800
 }

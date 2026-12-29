@@ -1,0 +1,10 @@
+variable "compartment_ocid" { type = string }
+variable "tenancy_ocid" { type = string }
+variable "object_storage_namespace" { type = string }
+variable "create_velero_bucket" { type = bool }
+variable "velero_bucket_name" { type = string }
+variable "velero_bucket_compartment_ocid" { type = string }
+variable "deploy_addons" { type = bool }
+variable "velero_iam_user_name" { type = string }
+variable "velero_iam_group_name" { type = string }
+variable "velero_iam_policy_name" { type = string }

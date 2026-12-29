@@ -1,0 +1,9 @@
+variable "compartment_ocid" { type = string }
+variable "vcn_cidr" { type = string }
+variable "worker_subnet_cidr" { type = string }
+variable "api_subnet_cidr" { type = string }
+variable "cluster_api_private" { type = bool }
+variable "create_nat_gateway" { type = bool }
+variable "create_bastion" { type = bool }
+variable "admin_cidr" { type = string }
+variable "cluster_name" { type = string }
