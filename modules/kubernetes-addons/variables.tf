@@ -1,23 +1,11 @@
-variable "kubeconfig_path" {
-  type        = string
-  default     = "~/.kube/config"
-  description = "Kubeconfig for the newly created OKE cluster."
-}
-
 variable "nfs_server" {
   type        = string
-  description = "Private IPv4 address of the NFS VM from oke-v3 Terraform output."
+  description = "Private IPv4 address of the NFS VM from the infrastructure root output."
 }
 
 variable "nfs_share" {
   type        = string
-  default     = "/srv/nfs"
   description = "Exported NFS path."
-}
-
-variable "object_storage_namespace" {
-  type        = string
-  description = "OCI Object Storage namespace."
 }
 
 variable "region" {
@@ -32,12 +20,11 @@ variable "velero_bucket_name" {
 
 variable "velero_s3_endpoint" {
   type        = string
-  description = "OCI S3-compatible endpoint, e.g. https://<namespace>.compat.objectstorage.<region>.oraclecloud.com."
+  description = "OCI S3-compatible endpoint."
 }
 
 variable "velero_credentials_secret_name" {
   type        = string
-  default     = "velero-credentials"
   description = "Kubernetes Secret in the Velero namespace containing the key `cloud`."
 }
 
@@ -53,18 +40,16 @@ variable "nfs_csi_chart_version" {
 
 variable "velero_plugin_image" {
   type        = string
-  description = "Pinned Velero AWS plugin image, for example velero/velero-plugin-for-aws:<version>."
+  description = "Pinned Velero AWS plugin image."
 }
 
 variable "velero_schedule" {
   type        = string
-  default     = "0 2 * * *"
   description = "Cron schedule for backups."
 }
 
 variable "velero_backup_ttl" {
   type        = string
-  default     = "168h"
   description = "Backup retention duration."
 }
 
@@ -87,6 +72,5 @@ variable "tailscale_client_secret" {
 
 variable "tailscale_hostname" {
   type        = string
-  default     = "oci-oke-operator"
   description = "Hostname advertised by the Tailscale operator."
 }

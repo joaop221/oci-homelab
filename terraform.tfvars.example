@@ -29,3 +29,14 @@ nfs_boot_volume_size_gbs     = 50
 nfs_data_volume_size_gbs     = 50
 node_boot_volume_size_gbs    = 50
 enforce_free_tier_limits     = true
+
+# Addons are optional. First apply the cluster, create its kubeconfig, and add
+# the Velero credentials Secret to Kubernetes before enabling this.
+deploy_addons                   = false
+kubeconfig_path                 = "~/.kube/config"
+velero_chart_version            = "SET_PINNED_CHART_VERSION"
+velero_plugin_image             = "velero/velero-plugin-for-aws:SET_PINNED_VERSION"
+nfs_csi_chart_version           = "SET_PINNED_CHART_VERSION"
+tailscale_chart_version         = "SET_PINNED_CHART_VERSION"
+tailscale_client_id             = "SET_LOCALLY"
+tailscale_client_secret         = "SET_LOCALLY"

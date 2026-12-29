@@ -6,9 +6,27 @@ terraform {
       source  = "oracle/oci"
       version = ">= 6.0.0, < 11.0.0"
     }
+    helm = {
+      source  = "hashicorp/helm"
+      version = ">= 2.12.0, < 4.0.0"
+    }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = ">= 2.0.0, < 3.0.0"
+    }
   }
 }
 
 provider "oci" {
   region = var.region
+}
+
+provider "kubernetes" {
+  config_path = pathexpand(var.kubeconfig_path)
+}
+
+provider "helm" {
+  kubernetes = {
+    config_path = pathexpand(var.kubeconfig_path)
+  }
 }

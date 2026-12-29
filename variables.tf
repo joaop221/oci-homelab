@@ -197,3 +197,89 @@ variable "nfs_vm_shape" {
   default     = "VM.Standard.E2.1.Micro"
   description = "x86 shape for the NFS server. E2.1.Micro is an Always Free eligible shape where available."
 }
+
+variable "deploy_addons" {
+  type        = bool
+  default     = false
+  description = "Whether to install Kubernetes addons from this Terraform root."
+}
+
+variable "kubeconfig_path" {
+  type        = string
+  default     = "~/.kube/config"
+  description = "Kubeconfig path used by the Kubernetes and Helm providers when deploy_addons is enabled."
+}
+
+variable "nfs_share" {
+  type        = string
+  default     = "/srv/nfs"
+  description = "NFS export path used by the NFS CSI StorageClass."
+}
+
+variable "velero_s3_endpoint" {
+  type        = string
+  default     = null
+  description = "Optional OCI S3-compatible endpoint override. Defaults to the regional namespace endpoint."
+}
+
+variable "velero_credentials_secret_name" {
+  type        = string
+  default     = "velero-credentials"
+  description = "Kubernetes Secret in the Velero namespace containing the key `cloud`."
+}
+
+variable "velero_chart_version" {
+  type        = string
+  default     = null
+  description = "Pinned Velero Helm chart version, required when deploy_addons is enabled."
+}
+
+variable "nfs_csi_chart_version" {
+  type        = string
+  default     = null
+  description = "Pinned NFS CSI Helm chart version, required when deploy_addons is enabled."
+}
+
+variable "velero_plugin_image" {
+  type        = string
+  default     = null
+  description = "Pinned Velero AWS plugin image, required when deploy_addons is enabled."
+}
+
+variable "velero_schedule" {
+  type        = string
+  default     = "0 2 * * *"
+  description = "Cron schedule for Velero backups."
+}
+
+variable "velero_backup_ttl" {
+  type        = string
+  default     = "168h"
+  description = "Velero backup retention duration."
+}
+
+variable "tailscale_chart_version" {
+  type        = string
+  default     = null
+  description = "Pinned Tailscale operator Helm chart version, required when deploy_addons is enabled."
+}
+
+variable "tailscale_client_id" {
+  type        = string
+  default     = null
+  sensitive   = true
+  description = "Tailscale OAuth client ID, required when deploy_addons is enabled."
+}
+
+variable "tailscale_client_secret" {
+  type        = string
+  default     = null
+  sensitive   = true
+  description = "Tailscale OAuth client secret, required when deploy_addons is enabled."
+}
+
+variable "tailscale_hostname" {
+  type        = string
+  default     = "oci-oke-operator"
+  description = "Hostname advertised by the Tailscale operator."
+}
