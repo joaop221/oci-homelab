@@ -44,15 +44,16 @@ resource "terraform_data" "addons_config" {
 module "network" {
   source = "./modules/network"
 
-  compartment_ocid    = var.compartment_ocid
-  vcn_cidr            = var.vcn_cidr
-  worker_subnet_cidr  = var.worker_subnet_cidr
-  api_subnet_cidr     = var.api_subnet_cidr
-  cluster_api_private = var.cluster_api_private
-  create_nat_gateway  = var.create_nat_gateway
-  create_bastion      = var.create_bastion
-  admin_cidr          = var.admin_cidr
-  cluster_name        = var.cluster_name
+  compartment_ocid                      = var.compartment_ocid
+  vcn_cidr                              = var.vcn_cidr
+  worker_subnet_cidr                    = var.worker_subnet_cidr
+  api_subnet_cidr                       = var.api_subnet_cidr
+  cluster_api_private                   = var.cluster_api_private
+  create_nat_gateway                    = var.create_nat_gateway
+  create_object_storage_service_gateway = var.create_object_storage_service_gateway
+  create_bastion                        = var.create_bastion
+  admin_cidr                            = var.admin_cidr
+  cluster_name                          = var.cluster_name
 }
 
 module "compute" {

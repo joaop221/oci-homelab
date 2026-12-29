@@ -11,6 +11,7 @@ This repository uses Terraform to provision a private Oracle Kubernetes Engine (
 - Two configurable ARM Flex node pools
 - Managed OCI Bastion for private instance access
 - NAT gateway for private instance egress
+- Optional Service Gateway for private access to regional Object Storage (enabled by default)
 - Dedicated NFS server and block storage volume
 - Optional private Object Storage bucket for Velero backups
 - Optional Tailscale Kubernetes operator
@@ -20,7 +21,7 @@ This repository uses Terraform to provision a private Oracle Kubernetes Engine (
 
 ## Architecture
 
-- **OCI network:** VCN, worker subnet, private OKE API subnet, security lists, route tables, optional NAT gateway, and optional managed Bastion
+- **OCI network:** VCN, worker subnet, private OKE API subnet, security lists, route tables, NAT gateway, Object Storage Service Gateway, and optional managed Bastion
 - **OKE:** Private or public Kubernetes control-plane endpoint and two ARM A1 Flex node pools
 - **NFS server:** x86 AMD Always Free-compatible micro VM with separate boot and data volumes
 - **Object Storage:** Private bucket used as the Velero backup destination
@@ -36,6 +37,7 @@ flowchart TB
 
         subgraph VCN[VCN]
             NAT[NAT Gateway]
+            ServiceGateway[Object Storage Service Gateway]
 
             subgraph WorkerSubnet[Worker Subnet]
                 OKE1[OKE system pool]
@@ -62,7 +64,7 @@ flowchart TB
     NFS --> WorkerSubnet
     NAT --> VCN
     CSI --> NFS
-    Velero --> ObjectStorage
+    Velero --> ServiceGateway --> ObjectStorage
 ```
 
 ## Prerequisites
@@ -175,6 +177,8 @@ This remains within the project's configured 4-OCPU, 24-GB, and 200-GB free-tier
 
 `enforce_free_tier_limits = true` prevents Terraform from planning beyond these A1 and block-storage thresholds. It is not a billing cap and does not account for resources outside this Terraform state. Always Free eligibility, capacity, and quotas vary by region and availability domain. Check the OCI cost, usage, and quota pages before applying.
 
+Regional Object Storage traffic uses a Service Gateway by default, keeping it on Oracle's network instead of sending it through the NAT Gateway. This does not remove Object Storage storage or request charges. The NAT Gateway remains available for internet access such as downloading images and updates. Set `create_object_storage_service_gateway = false` to disable this route.
+
 ## Outputs and access
 
 Useful Terraform outputs include:
@@ -207,16 +211,11 @@ sudo resize2fs /dev/oracleoci/oraclevdb
 
 ## Terraform state
 
-Terraform state contains sensitive addon values and Velero credentials. The repository does not configure a remote backend.
+No backend is configured, so Terraform uses local state by default. To use remote state, configure a backend supported by Terraform (for example, OCI Object Storage, S3, or HCP Terraform)
 
-Before enabling addons:
+When migrating existing local state, run `terraform init -migrate-state`. Create the remote bucket or workspace separately, restrict access, enable encryption and versioning, and keep the backend outside the resources managed by this project.
 
-- Migrate state to a protected remote backend
-- Enable encryption at rest
-- Restrict backend access
-- Back up state and infrastructure data
-
-OCI returns a Customer Secret Key only when it is created. Losing Terraform state after enabling addons requires replacing the key and updating the Kubernetes Secret.
+Terraform state contains sensitive addon values and Velero credentials. OCI returns a Customer Secret Key only when it is created, so losing state after enabling addons requires replacing the key and updating the Kubernetes Secret.
 
 ## Destroy
 

@@ -76,6 +76,12 @@ variable "create_nat_gateway" {
   description = "Create the NAT gateway required for private instances to download updates and container images."
 }
 
+variable "create_object_storage_service_gateway" {
+  type        = bool
+  default     = true
+  description = "Route regional Object Storage traffic through a private OCI service gateway."
+}
+
 variable "create_velero_bucket" {
   type        = bool
   default     = true

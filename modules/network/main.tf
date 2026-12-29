@@ -12,6 +12,27 @@ resource "oci_core_nat_gateway" "main" {
   display_name   = "homelab-oke-v3-nat"
 }
 
+data "oci_core_services" "object_storage" {
+  count = var.create_object_storage_service_gateway ? 1 : 0
+
+  filter {
+    name   = "name"
+    values = ["OCI .* Object Storage"]
+    regex  = true
+  }
+}
+
+resource "oci_core_service_gateway" "object_storage" {
+  count          = var.create_object_storage_service_gateway ? 1 : 0
+  compartment_id = var.compartment_ocid
+  vcn_id         = oci_core_vcn.main.id
+  display_name   = "homelab-oke-v3-object-storage"
+
+  services {
+    service_id = data.oci_core_services.object_storage[0].services[0].id
+  }
+}
+
 resource "oci_core_internet_gateway" "api" {
   count          = var.cluster_api_private ? 0 : 1
   compartment_id = var.compartment_ocid
@@ -31,6 +52,15 @@ resource "oci_core_route_table" "private" {
       destination       = "0.0.0.0/0"
       destination_type  = "CIDR_BLOCK"
       network_entity_id = oci_core_nat_gateway.main[0].id
+    }
+  }
+
+  dynamic "route_rules" {
+    for_each = var.create_object_storage_service_gateway ? [1] : []
+    content {
+      destination       = data.oci_core_services.object_storage[0].services[0].cidr_block
+      destination_type  = "SERVICE_CIDR_BLOCK"
+      network_entity_id = oci_core_service_gateway.object_storage[0].id
     }
   }
 }

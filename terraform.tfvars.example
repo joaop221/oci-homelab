@@ -21,11 +21,12 @@ general_pool = {
   memory_in_gbs = 6
 }
 
-cluster_api_private          = true
-create_bastion               = true
-create_nat_gateway           = true
-create_velero_bucket         = true
-velero_bucket_name           = "choose-a-globally-unique-name"
+cluster_api_private                  = true
+create_bastion                       = true
+create_nat_gateway                   = true
+create_object_storage_service_gateway = true
+create_velero_bucket                 = true
+velero_bucket_name                   = "choose-a-globally-unique-name"
 # Set this only when reusing a bucket from a different compartment.
 # velero_bucket_compartment_ocid = "ocid1.compartment.oc1..example"
 nfs_boot_volume_size_gbs     = 50
