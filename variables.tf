@@ -1,19 +1,199 @@
-variable "region" { type = string }
-variable "compartment_ocid" { type = string }
-variable "ssh_public_key" { type = string }
+variable "region" {
+  type        = string
+  description = "OCI home region."
+}
+
+variable "compartment_ocid" {
+  type        = string
+  description = "Compartment for the network, instances, OKE cluster, and bucket."
+}
+
+variable "object_storage_namespace" {
+  type        = string
+  description = "Object Storage namespace for the Velero bucket."
+}
+
+variable "ssh_public_key" {
+  type        = string
+  description = "SSH public key installed on the NFS VM."
+}
 
 variable "admin_cidr" {
   type        = string
-  description = "Your public IP with /32, allowed to create OCI Bastion sessions"
+  description = "Public client CIDR allowed to open managed Bastion sessions, usually your IP with /32."
 }
 
 variable "ad_index" {
-  type    = number
-  default = 0
+  type        = number
+  default     = 0
+  description = "Zero-based availability-domain index for the NFS VM and OKE nodes."
+
+  validation {
+    condition     = var.ad_index >= 0 && floor(var.ad_index) == var.ad_index
+    error_message = "ad_index must be a non-negative integer."
+  }
 }
 
-variable "tailscale_client_id" { type = string }
-variable "tailscale_client_secret" {
-  type      = string
-  sensitive = true
+variable "vcn_cidr" {
+  type        = string
+  default     = "10.0.0.0/16"
+  description = "Private VCN IPv4 range."
+}
+
+variable "worker_subnet_cidr" {
+  type        = string
+  default     = "10.0.1.0/24"
+  description = "Private subnet for OKE worker nodes and the NFS VM."
+}
+
+variable "api_subnet_cidr" {
+  type        = string
+  default     = "10.0.2.0/24"
+  description = "Private subnet for the OKE control-plane endpoint."
+}
+
+variable "cluster_api_private" {
+  type        = bool
+  default     = true
+  description = "Use a private OKE API endpoint. Terraform for addons must run from inside the VCN when enabled."
+}
+
+variable "create_bastion" {
+  type        = bool
+  default     = true
+  description = "Create an OCI managed Bastion service targeting the private worker subnet."
+}
+
+variable "create_nat_gateway" {
+  type        = bool
+  default     = true
+  description = "Create the NAT gateway required for private instances to download updates and container images."
+}
+
+variable "create_velero_bucket" {
+  type        = bool
+  default     = true
+  description = "Create a private Object Storage bucket for Velero."
+}
+
+variable "velero_bucket_name" {
+  type        = string
+  default     = "homelab-velero-backups"
+  description = "Bucket name unique within the Object Storage namespace."
+}
+
+variable "cluster_name" {
+  type        = string
+  default     = "homelab-oke"
+  description = "OKE cluster name."
+}
+
+variable "kubernetes_version" {
+  type        = string
+  description = "Kubernetes version supported by OKE in the selected region."
+}
+
+variable "node_image_id" {
+  type        = string
+  description = "OKE-compatible ARM64 node image OCID matching kubernetes_version."
+}
+
+variable "node_boot_volume_size_gbs" {
+  type        = number
+  default     = 50
+  description = "Boot volume size in GB for each OKE worker node."
+
+  validation {
+    condition     = var.node_boot_volume_size_gbs >= 50
+    error_message = "OKE node boot volumes must be at least 50 GB."
+  }
+}
+
+variable "system_pool" {
+  description = "ARM Flex system pool sizing. The default is suitable for Always Free when combined with the default general pool."
+  type = object({
+    size          = number
+    ocpus         = number
+    memory_in_gbs = number
+  })
+  default = {
+    size          = 1
+    ocpus         = 1
+    memory_in_gbs = 6
+  }
+
+  validation {
+    condition     = var.system_pool.size >= 1 && floor(var.system_pool.size) == var.system_pool.size && var.system_pool.ocpus >= 1 && var.system_pool.memory_in_gbs >= 6
+    error_message = "The system pool needs at least one node, 1 OCPU, and 6 GB memory per node."
+  }
+}
+
+variable "general_pool" {
+  description = "ARM Flex general-workload pool sizing."
+  type = object({
+    size          = number
+    ocpus         = number
+    memory_in_gbs = number
+  })
+  default = {
+    size          = 1
+    ocpus         = 1
+    memory_in_gbs = 6
+  }
+
+  validation {
+    condition     = var.general_pool.size >= 1 && floor(var.general_pool.size) == var.general_pool.size && var.general_pool.ocpus >= 1 && var.general_pool.memory_in_gbs >= 6
+    error_message = "The general pool needs at least one node, 1 OCPU, and 6 GB memory per node."
+  }
+}
+
+variable "nfs_boot_volume_size_gbs" {
+  type        = number
+  default     = 50
+  description = "NFS VM boot volume size in GB."
+
+  validation {
+    condition     = var.nfs_boot_volume_size_gbs >= 50
+    error_message = "The NFS VM boot volume must be at least 50 GB."
+  }
+}
+
+variable "nfs_data_volume_size_gbs" {
+  type        = number
+  default     = 50
+  description = "Dedicated NFS data volume size in GB."
+
+  validation {
+    condition     = var.nfs_data_volume_size_gbs >= 50
+    error_message = "The NFS data volume must be at least 50 GB."
+  }
+}
+
+variable "nfs_private_ip" {
+  type        = string
+  default     = "10.0.1.10"
+  description = "Reserved private IPv4 address for the NFS VM; keep it inside worker_subnet_cidr and outside OCI's reserved addresses."
+
+  validation {
+    condition     = can(cidrhost("${var.nfs_private_ip}/32", 0))
+    error_message = "nfs_private_ip must be a valid IPv4 address; verify manually that it is inside worker_subnet_cidr."
+  }
+}
+
+variable "enforce_free_tier_limits" {
+  type        = bool
+  default     = true
+  description = "Fail planning when the configured A1 pools exceed 4 OCPUs/24 GB or configured block volumes exceed 200 GB."
+}
+
+variable "nfs_image_id" {
+  type        = string
+  default     = null
+  description = "Optional Ubuntu 22.04 x86 image OCID. When null, the newest matching E2.1.Micro image is selected."
+}
+
+variable "nfs_vm_shape" {
+  type        = string
+  default     = "VM.Standard.E2.1.Micro"
+  description = "x86 shape for the NFS server. E2.1.Micro is an Always Free eligible shape where available."
 }

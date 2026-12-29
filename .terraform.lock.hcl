@@ -2,7 +2,8 @@
 # Manual edits may be lost in future updates.
 
 provider "registry.terraform.io/oracle/oci" {
-  version = "10.1.0"
+  version     = "10.1.0"
+  constraints = ">= 6.0.0, < 11.0.0"
   hashes = [
     "h1:ks6HxY379K2zeFOtZCr6Bc7JwGH7mnTKPSiXSdfYufE=",
     "zh:0326ba74c8f7ce42dc6da7b8bfab06134188b0ff05f86d146cb7cbd6c88947b2",

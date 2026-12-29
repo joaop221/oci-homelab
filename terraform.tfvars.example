@@ -1,0 +1,31 @@
+region                   = "sa-saopaulo-1"
+compartment_ocid         = "ocid1.compartment.oc1..example"
+object_storage_namespace = "your_object_storage_namespace"
+ssh_public_key           = "ssh-ed25519 AAAA..."
+admin_cidr               = "203.0.113.10/32"
+
+cluster_name       = "homelab-oke"
+kubernetes_version = "SET_SUPPORTED_VERSION"
+node_image_id      = "ocid1.image.oc1..SET_ARM64_OKE_NODE_IMAGE"
+
+# Default pool sum: 2 A1 OCPUs / 12 GB RAM, plus 2 x 50 GB worker boot volumes.
+system_pool = {
+  size          = 1
+  ocpus         = 1
+  memory_in_gbs = 6
+}
+general_pool = {
+  size          = 1
+  ocpus         = 1
+  memory_in_gbs = 6
+}
+
+cluster_api_private          = true
+create_bastion               = true
+create_nat_gateway           = true
+create_velero_bucket         = true
+velero_bucket_name           = "choose-a-globally-unique-name"
+nfs_boot_volume_size_gbs     = 50
+nfs_data_volume_size_gbs     = 50
+node_boot_volume_size_gbs    = 50
+enforce_free_tier_limits     = true

@@ -1,64 +1,143 @@
 locals {
-  vcn_cidr     = "10.0.0.0/16"
-  private_cidr = "10.0.2.0/24"
-  k8s_ip       = "10.0.2.10"
-  nfs_ip       = "10.0.2.20"
+  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
+}
+
+data "oci_identity_availability_domains" "ads" {
+  compartment_id = var.compartment_ocid
 }
 
 resource "oci_core_vcn" "main" {
   compartment_id = var.compartment_ocid
-  cidr_blocks    = [local.vcn_cidr]
-  display_name   = "homelab"
-  dns_label      = "homelab"
+  cidr_blocks    = [var.vcn_cidr]
+  display_name   = "homelab-oke-v3"
+  dns_label      = "homelabv3"
 }
 
 resource "oci_core_nat_gateway" "main" {
+  count          = var.create_nat_gateway ? 1 : 0
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
-  display_name   = "homelab-nat"
+  display_name   = "homelab-oke-v3-nat"
+}
+
+resource "oci_core_internet_gateway" "api" {
+  count          = var.cluster_api_private ? 0 : 1
+  compartment_id = var.compartment_ocid
+  vcn_id         = oci_core_vcn.main.id
+  display_name   = "homelab-oke-v3-api-igw"
+  enabled        = true
 }
 
 resource "oci_core_route_table" "private" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
-  route_rules {
-    destination       = "0.0.0.0/0"
-    network_entity_id = oci_core_nat_gateway.main.id
+  display_name   = "homelab-oke-v3-private-routes"
+
+  dynamic "route_rules" {
+    for_each = var.create_nat_gateway ? [1] : []
+    content {
+      destination       = "0.0.0.0/0"
+      destination_type  = "CIDR_BLOCK"
+      network_entity_id = oci_core_nat_gateway.main[0].id
+    }
   }
 }
 
-resource "oci_core_security_list" "private" {
+resource "oci_core_route_table" "api_public" {
+  count          = var.cluster_api_private ? 0 : 1
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
+  display_name   = "homelab-oke-v3-api-public-routes"
+
+  route_rules {
+    destination       = "0.0.0.0/0"
+    destination_type  = "CIDR_BLOCK"
+    network_entity_id = oci_core_internet_gateway.api[0].id
+  }
+}
+
+resource "oci_core_security_list" "workers" {
+  compartment_id = var.compartment_ocid
+  vcn_id         = oci_core_vcn.main.id
+  display_name   = "homelab-oke-v3-workers"
 
   egress_security_rules {
-    destination = "0.0.0.0/0"
+    destination      = "0.0.0.0/0"
+    destination_type = "CIDR_BLOCK"
+    protocol         = "all"
+  }
+
+  ingress_security_rules {
+    source      = var.worker_subnet_cidr
+    source_type = "CIDR_BLOCK"
     protocol    = "all"
   }
+
   ingress_security_rules {
-    source   = local.private_cidr
-    protocol = "6"
+    source      = var.vcn_cidr
+    source_type = "CIDR_BLOCK"
+    protocol    = "6"
     tcp_options {
       min = 22
       max = 22
     }
   }
+
   ingress_security_rules {
-    source   = "${local.k8s_ip}/32"
-    protocol = "6"
+    source      = var.api_subnet_cidr
+    source_type = "CIDR_BLOCK"
+    protocol    = "6"
     tcp_options {
-      min = 2049
-      max = 2049
+      min = 6443
+      max = 6443
+    }
+  }
+
+}
+
+resource "oci_core_security_list" "api" {
+  compartment_id = var.compartment_ocid
+  vcn_id         = oci_core_vcn.main.id
+  display_name   = "homelab-oke-v3-api"
+
+  egress_security_rules {
+    destination      = "0.0.0.0/0"
+    destination_type = "CIDR_BLOCK"
+    protocol         = "all"
+  }
+
+  dynamic "ingress_security_rules" {
+    for_each = var.cluster_api_private ? [var.vcn_cidr] : [var.admin_cidr, var.worker_subnet_cidr]
+    content {
+      source      = ingress_security_rules.value
+      source_type = "CIDR_BLOCK"
+      protocol    = "6"
+      tcp_options {
+        min = 6443
+        max = 6443
+      }
     }
   }
 }
 
-resource "oci_core_subnet" "private" {
+resource "oci_core_subnet" "workers" {
   compartment_id             = var.compartment_ocid
   vcn_id                     = oci_core_vcn.main.id
-  cidr_block                 = local.private_cidr
-  dns_label                  = "private"
+  cidr_block                 = var.worker_subnet_cidr
+  display_name               = "homelab-oke-v3-workers"
+  dns_label                  = "workers"
   prohibit_public_ip_on_vnic = true
   route_table_id             = oci_core_route_table.private.id
-  security_list_ids          = [oci_core_security_list.private.id]
+  security_list_ids          = [oci_core_security_list.workers.id]
+}
+
+resource "oci_core_subnet" "api" {
+  compartment_id             = var.compartment_ocid
+  vcn_id                     = oci_core_vcn.main.id
+  cidr_block                 = var.api_subnet_cidr
+  display_name               = "homelab-oke-v3-api"
+  dns_label                  = "api"
+  prohibit_public_ip_on_vnic = var.cluster_api_private
+  route_table_id             = var.cluster_api_private ? oci_core_route_table.private.id : oci_core_route_table.api_public[0].id
+  security_list_ids          = [oci_core_security_list.api.id]
 }

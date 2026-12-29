@@ -1,63 +1,84 @@
-# Homelab on Oracle Cloud
+# OKE v3: private cluster, NFS, and Velero
 
-The k3s and NFS instances run in a private subnet with no public IPs or inbound Internet access. Outbound Internet traffic (package installation and Tailscale) uses an OCI NAT Gateway. SSH access is provided by the managed OCI Bastion service; it does not require a Bastion VM.
+This is the repository's primary Terraform root. It does not share state with [`oke/`](./oke/README.md), which manages an existing cluster or the legacy k3s configuration in [`k3s/`](./k3s/README.md).
 
-Disks: 2 x 50 GB boot volumes + 100 GB NFS data volume = 200 GB.
+## What it creates
+
+- A configurable private VCN, worker subnet, private OKE API subnet, NAT egress, and OCI managed Bastion (the latter two can be disabled).
+- A basic OKE cluster with a configurable private or public API endpoint and two separately sized ARM Ampere A1 Flex node pools.
+- An x86 AMD `VM.Standard.E2.1.Micro` NFS server with a configurable, separately attached block volume.
+- A private Object Storage bucket for Velero, which can be disabled if an existing bucket is used.
+- In the separate `addons/` Terraform root: Helm releases for Tailscale, Velero with filesystem backups and a daily schedule, and the NFS CSI driver plus its `nfs` StorageClass.
+
+## Free-tier sizing and billing
+
+Defaults are intentionally small: two A1 nodes at 1 OCPU/6 GB each, a 1/8-OCPU 1-GB AMD micro VM, 50-GB boot volumes per node and NFS VM, and a 50-GB NFS data volume. This uses 2 of the 4 Always Free A1 OCPUs, 12 of 24 GB A1 memory, and exactly 200 GB of block storage. The plan guardrail checks the configured A1 node pools and these boot/data volumes; it cannot account for resources outside this Terraform state or guarantee that Oracle will classify every resource as free. Leave headroom for other instances and volumes already using your tenancy's free allowances.
+
+`enforce_free_tier_limits` is on by default. Keep it on for the Free Tier configuration. Disabling it only removes Terraform's checks; it does not cap billing. Always Free capacity and eligible shapes vary by region and availability domain. OKE node images, Kubernetes versions, service quotas, and compute capacity must be available in the selected region. Pay As You Go and Free Trial accounts can still incur charges when resources or usage exceed their free allowances. Check Oracle Cloud cost-estimation and usage pages before applying, including Object Storage usage and public IP/NAT traffic.
+
+The private API default means Terraform's addons step needs network access to the VCN. Run it from an administration host with VCN connectivity. The managed Bastion service only opens SSH sessions to target instances; it does not automatically provide a route or tunnel to the OKE API. If NAT is disabled, configure another egress path before expecting nodes to download images or packages.
 
 ## Prerequisites
 
-1. In your Tailscale policy file:
+1. Configure the OCI CLI profile and install Terraform, OCI CLI, `kubectl`, and Helm. Use an OKE node image that matches both the ARM architecture and the selected Kubernetes version.
+2. Select an available OKE Kubernetes version and the matching ARM64 OKE node image OCID in the region. Set both in `terraform.tfvars`; the node image must match the cluster version.
+3. Configure `terraform.tfvars` from `terraform.tfvars.example`. Set the Object Storage namespace, SSH public key, and your current public IP as `admin_cidr`.
+4. Create a Tailscale OAuth client permitted to manage the operator's tagged devices. Configure its credentials only in the ignored `addons/terraform.tfvars`.
+5. Create OCI S3-compatible customer secret keys for Object Storage. Keep them out of source control and Terraform state.
 
-       "tagOwners": {
-         "tag:k8s-operator": [],
-         "tag:k8s": ["tag:k8s-operator"]
-       }
+## Deploy infrastructure
 
-2. Create an OAuth client with the `tag:k8s-operator` tag and write access to Devices Core, Auth Keys and Services.
-3. Configure `~/.oci/config` (`oci setup config`) and install the OCI CLI.
-4. Set `region`, `compartment_ocid`, `ssh_public_key`, `admin_cidr`, `tailscale_client_id` and `tailscale_client_secret` in `terraform.tfvars`. `admin_cidr` must be your current public IP with a `/32`.
-5. Remove the obsolete `game_udp_ports` entry from an existing `terraform.tfvars`.
+```sh
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform validate
+terraform plan
+terraform apply
+```
 
-## Deploy
+Inspect the entire plan, particularly volume sizes, node shapes/counts, the private route table, and the selected images. Wait for the OKE nodes and NFS cloud-init to become ready before proceeding. `nfs_private_ip`, `bastion_id`, and `cluster_id` are Terraform outputs.
 
-    terraform init
-    terraform plan
-    terraform apply
+Create the kubeconfig:
 
-The plan removes the old public Bastion instance/subnet and creates the managed Bastion and NAT Gateway. Review the plan before applying, especially when migrating an existing deployment. Cloud-init takes a few minutes.
+```sh
+oci ce cluster create-kubeconfig \
+  --cluster-id "$(terraform output -raw cluster_id)" \
+  --file ~/.kube/config \
+  --region "$(terraform output -raw region)" \
+  --token-version 2.0.0
+```
 
-## SSH access
+If `cluster_api_private = true`, run this command and the addons step from a machine that can route to the private API endpoint. `region` is also present in the input tfvars.
 
-Create a short-lived managed SSH session to k3s (the public key file must match `ssh_public_key`):
+## Set up Velero credentials and install charts
 
-    SESSION_ID=$(oci bastion session create-managed-ssh \
-      --bastion-id "$(terraform output -raw bastion_id)" \
-      --target-resource-id "$(terraform output -raw k8s_instance_id)" \
-      --target-os-username ubuntu \
-      --ssh-public-key-file ~/.ssh/id_ed25519.pub \
-      --session-ttl 3600 \
-      --query 'data.id' --raw-output)
-    oci bastion session get --session-id "$SESSION_ID" \
-      --query 'data."ssh-metadata".command' --raw-output
+Before Helm installs Velero, create the `velero-credentials` secret in the target cluster. The secret's `cloud` key must contain the AWS-compatible credentials file for OCI's S3-compatible API, for example:
 
-Use the SSH command returned by the final command. To administer NFS, replace `k8s_instance_id` with `nfs_instance_id`. Managed SSH requires the OpenSSH server and Oracle Cloud Agent on the target.
+```ini
+[default]
+aws_access_key_id=YOUR_CUSTOMER_SECRET_KEY_ACCESS_KEY
+aws_secret_access_key=YOUR_CUSTOMER_SECRET_KEY_SECRET
+```
 
-## k3s and NFS
+Keep the file outside the repository. Then create `addons/terraform.tfvars` from its example, fill the chart/plugin versions and credentials, and apply:
 
-After connecting to k3s, wait for cloud-init. Copy `k8s/examples.yaml` to the instance, replace `YOUR_ARM64_IMAGE`, then apply it:
+```sh
+kubectl create namespace velero --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n velero create secret generic velero-credentials \
+  --from-file=cloud=/secure/path/velero-cloud-credentials
 
-    cloud-init status --wait
-    sudo k3s kubectl get pods -A
-    sudo k3s kubectl apply -f examples.yaml
+cd addons
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform validate
+terraform plan
+terraform apply
+```
 
-The NFS share is private to the VCN, and OCI security rules allow NFS traffic only from the k3s node. The Tailscale operator is useful for exposing Kubernetes Services to your tailnet, but it is not the right place to host this standalone NFS server. If remote tailnet clients need NFS mounts, install Tailscale directly on the NFS VM and explicitly allow tailnet clients in the NFS export and OCI security rules. That avoids routing NFS through the Kubernetes cluster and its availability boundary.
+Velero's `defaultVolumesToFsBackup` and node agent enable file-system backups of pod-mounted volumes, including future PVs. This is not a storage-level snapshot: a volume must be mounted by a running pod for file-system backup. Validate a backup and restore before relying on the schedule. The NFS CSI provisioner creates subdirectories under `/srv/nfs`; `reclaimPolicy = Retain` preserves them when a PVC is removed.
 
-When expanding an existing NFS volume, run `sudo resize2fs /dev/oracleoci/oraclevdb` on the NFS VM after Terraform applies the new size so ext4 can use the added capacity.
+## Bastion access and lifecycle
 
-## Caveats
+Use the OCI Console or CLI to create a short-lived managed SSH session targeting the NFS instance or a worker. For the NFS VM, use the `bastion_id` and `nfs_instance_id` outputs with `oci bastion session create-managed-ssh`. The default SSH ingress is limited to the VCN, while the managed Bastion client allow-list uses `admin_cidr`.
 
-- The Tailscale secret is stored in the Terraform state and in the k3s VM user data. Protect your state.
-- No game UDP ports are exposed to the Internet. The example game Service is available through Tailscale only.
-- NFS is a single point of failure: keep backups.
-- Chart versions are not pinned. After the first deploy, add `version:` to each HelmChart.
-- "Out of host capacity" on A1: try another `ad_index` (if your region has one) or retry later.
+The NFS data volume is separate from the VM boot volume. When growing it, extend the filesystem on the NFS VM after applying (for ext4: `sudo resize2fs /dev/oracleoci/oraclevdb`). Tailscale OAuth credentials can be retained in the addons Terraform/Helm state. Back up state and data before destroying either Terraform root. No remote Terraform backend is configured; protect and back up both local state files.
