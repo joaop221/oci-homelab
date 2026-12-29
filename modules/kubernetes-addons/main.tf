@@ -27,9 +27,7 @@ resource "helm_release" "tailscale_operator" {
 
 resource "helm_release" "nfs_csi" {
   name             = "csi-driver-nfs"
-  repository       = "https://raw.githubusercontent.com/kubernetes-csi/csi-driver-nfs/master/charts"
-  chart            = "csi-driver-nfs"
-  version          = var.nfs_csi_chart_version
+  chart            = "https://raw.githubusercontent.com/kubernetes-csi/csi-driver-nfs/v${var.nfs_csi_chart_version}/charts/v${var.nfs_csi_chart_version}/csi-driver-nfs-${var.nfs_csi_chart_version}.tgz"
   namespace        = "kube-system"
   create_namespace = false
 }

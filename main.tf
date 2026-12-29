@@ -63,11 +63,15 @@ resource "terraform_data" "addons_config" {
     precondition {
       condition = alltrue([
         try(trimspace(var.tenancy_ocid), "") != "",
+        try(trimspace(var.velero_chart_version), "") != "",
+        try(trimspace(var.nfs_csi_chart_version), "") != "",
+        try(trimspace(var.tailscale_chart_version), "") != "",
         try(trimspace(var.velero_plugin_image), "") != "",
+        can(regex("@sha256:[0-9a-fA-F]{64}$", var.velero_plugin_image)),
         try(trimspace(nonsensitive(var.tailscale_client_id)), "") != "",
         try(trimspace(nonsensitive(var.tailscale_client_secret)), "") != ""
       ])
-      error_message = "Set tenancy_ocid, the Velero plugin image, and Tailscale OAuth credentials when deploy_addons=true."
+      error_message = "Set tenancy_ocid, exact Helm chart versions, a Velero plugin image pinned by sha256 digest, and Tailscale OAuth credentials when deploy_addons=true."
     }
   }
 }

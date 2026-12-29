@@ -78,7 +78,7 @@ flowchart TB
 - An SSH public key
 - Network access to the private OKE API if the private API endpoint is retained
 
-Chart versions default to the latest available release; pin them in `terraform.tfvars` for reproducible deployments. The addon deployment also requires a Velero plugin image and, for Tailscale, OAuth client credentials.
+Addon charts and the Velero plugin image have fixed, pinned defaults. Override them only when intentionally testing or upgrading to new artifacts.
 
 ## Quick start
 
@@ -136,12 +136,15 @@ The infrastructure is deployed in a first phase with `deploy_addons = false`. Af
 ```hcl
 deploy_addons             = true
 kubeconfig_path           = "~/.kube/config"
-velero_plugin_image       = "velero/velero-plugin-for-aws:SET_PINNED_VERSION"
+velero_plugin_image       = "velero/velero-plugin-for-aws:v1.14.5@sha256:10e721576fcdad8b3cf2824015f8bab859d86282bb70f4492be80bec00ff5d84"
+velero_chart_version      = "12.2.6"
+nfs_csi_chart_version     = "4.13.6"
+tailscale_chart_version   = "1.106.6"
 tailscale_client_id       = "SET_LOCALLY"
 tailscale_client_secret   = "SET_LOCALLY"
 ```
 
-Chart version variables are optional; omit them to install the latest chart versions, or set them to pin releases.
+The defaults pin Velero chart 12.2.6 (Velero 1.18.2), NFS CSI chart 4.13.6, Tailscale chart 1.106.6, and Velero AWS plugin v1.14.5 by multi-platform image digest. Chart variables accept exact semantic versions only, and the NFS CSI chart is fetched from the matching upstream release tag.
 
 Create a Tailscale OAuth client authorized to manage the operator's tagged devices, then apply:
 
@@ -205,6 +208,7 @@ sudo resize2fs /dev/oracleoci/oraclevdb
 - Pod-mounted volumes must be accessible by a running pod for file-system backup.
 - Test a backup and restore before relying on the schedule.
 - The NFS CSI provisioner creates subdirectories under `/srv/nfs`.
+- NFS root requests are squashed to the unprivileged `65534` account; recreate or manually update existing NFS instances to apply this export change.
 - The `nfs` StorageClass uses `reclaimPolicy = Retain`.
 
 ## Terraform state

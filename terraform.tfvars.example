@@ -41,10 +41,10 @@ enforce_free_tier_limits     = true
 # Enabling addons also creates a dedicated IAM user/key and Velero Kubernetes Secret.
 deploy_addons                   = false
 kubeconfig_path                 = "~/.kube/config"
-velero_plugin_image             = "velero/velero-plugin-for-aws:SET_PINNED_VERSION"
 tailscale_client_id             = "SET_LOCALLY"
 tailscale_client_secret         = "SET_LOCALLY"
-# Optional chart pins; leave unset to use the latest chart versions.
-# velero_chart_version    = "x.y.z"
-# nfs_csi_chart_version   = "x.y.z"
-# tailscale_chart_version = "x.y.z"
+# Pinned addon defaults; override only when intentionally upgrading.
+# velero_chart_version    = "12.2.6"
+# nfs_csi_chart_version   = "4.13.6"
+# tailscale_chart_version = "1.106.6"
+# velero_plugin_image     = "velero/velero-plugin-for-aws:v1.14.5@sha256:10e721576fcdad8b3cf2824015f8bab859d86282bb70f4492be80bec00ff5d84"

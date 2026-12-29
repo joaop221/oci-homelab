@@ -42,19 +42,35 @@ variable "velero_s3_secret_key" {
 
 variable "velero_chart_version" {
   type        = string
-  default     = null
-  description = "Optional version of the upstream Velero Helm chart; null selects the latest version."
+  default     = "12.2.6"
+  description = "Exact version of the upstream Velero Helm chart."
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$", var.velero_chart_version))
+    error_message = "velero_chart_version must be an exact semantic version, not a version range."
+  }
 }
 
 variable "nfs_csi_chart_version" {
   type        = string
-  default     = null
-  description = "Optional version of the upstream NFS CSI Helm chart; null selects the latest version."
+  default     = "4.13.6"
+  description = "Exact version of the upstream NFS CSI Helm chart."
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$", var.nfs_csi_chart_version))
+    error_message = "nfs_csi_chart_version must be an exact semantic version, not a version range."
+  }
 }
 
 variable "velero_plugin_image" {
   type        = string
-  description = "Pinned Velero AWS plugin image."
+  default     = "velero/velero-plugin-for-aws:v1.14.5@sha256:10e721576fcdad8b3cf2824015f8bab859d86282bb70f4492be80bec00ff5d84"
+  description = "Velero AWS plugin image pinned by sha256 digest."
+
+  validation {
+    condition     = can(regex("@sha256:[0-9a-fA-F]{64}$", var.velero_plugin_image))
+    error_message = "velero_plugin_image must end in @sha256: followed by a 64-character hexadecimal digest."
+  }
 }
 
 variable "velero_schedule" {
@@ -69,8 +85,13 @@ variable "velero_backup_ttl" {
 
 variable "tailscale_chart_version" {
   type        = string
-  default     = null
-  description = "Optional version of the Tailscale operator Helm chart; null selects the latest version."
+  default     = "1.106.6"
+  description = "Exact version of the Tailscale operator Helm chart."
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$", var.tailscale_chart_version))
+    error_message = "tailscale_chart_version must be an exact semantic version, not a version range."
+  }
 }
 
 variable "tailscale_client_id" {

@@ -18,8 +18,13 @@ mkdir -p /srv/nfs
 grep -qF "$device /srv/nfs " /etc/fstab || \
   echo "$device /srv/nfs ext4 defaults,_netdev,nofail 0 2" >> /etc/fstab
 mount /srv/nfs
+chown root:nogroup /srv/nfs
+chmod 1770 /srv/nfs
 
-grep -qF "/srv/nfs ${worker_subnet_cidr}(" /etc/exports || \
-  echo "/srv/nfs ${worker_subnet_cidr}(rw,sync,no_subtree_check,no_root_squash)" >> /etc/exports
+export_rule="/srv/nfs ${worker_subnet_cidr}(rw,sync,no_subtree_check,root_squash,anonuid=65534,anongid=65534)"
+if ! grep -qFx "$export_rule" /etc/exports; then
+  sed -i '\|^/srv/nfs |d' /etc/exports
+  echo "$export_rule" >> /etc/exports
+fi
 exportfs -ra
 systemctl enable --now nfs-kernel-server
