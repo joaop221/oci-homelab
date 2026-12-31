@@ -1,24 +1,71 @@
+resource "terraform_data" "compartment_config" {
+  input = var.create_compartment
+
+  lifecycle {
+    precondition {
+      condition     = local.compartment_config_valid
+      error_message = "Set compartment_parent_ocid and leave compartment_ocid unset when creating a compartment; otherwise set only compartment_ocid for an existing compartment."
+    }
+  }
+}
+
+resource "oci_identity_compartment" "homelab" {
+  count = var.create_compartment ? 1 : 0
+
+  compartment_id = var.compartment_parent_ocid
+  description    = var.compartment_description
+  enable_delete  = true
+  freeform_tags  = var.compartment_freeform_tags
+  name           = var.compartment_name
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [terraform_data.compartment_config]
+}
+
+locals {
+  compartment_config_valid = (
+    var.create_compartment &&
+    var.compartment_parent_ocid != null && trimspace(var.compartment_parent_ocid) != "" &&
+    trimspace(var.compartment_name) != "" &&
+    (var.compartment_ocid == null || trimspace(var.compartment_ocid) == "")
+    ) || (
+    !var.create_compartment &&
+    var.compartment_ocid != null && trimspace(var.compartment_ocid) != "" &&
+    (var.compartment_parent_ocid == null || trimspace(var.compartment_parent_ocid) == "")
+  )
+  effective_compartment_ocid = var.create_compartment ? oci_identity_compartment.homelab[0].id : var.compartment_ocid
+}
+
 data "oci_identity_availability_domains" "ads" {
-  compartment_id = var.compartment_ocid
+  compartment_id = local.effective_compartment_ocid
+
+  depends_on = [terraform_data.compartment_config]
 }
 
 data "oci_containerengine_cluster_option" "available" {
   count = var.kubernetes_version == null ? 1 : 0
 
   cluster_option_id              = "all"
-  compartment_id                 = var.compartment_ocid
+  compartment_id                 = local.effective_compartment_ocid
   should_list_all_patch_versions = true
+
+  depends_on = [terraform_data.compartment_config]
 }
 
 data "oci_containerengine_node_pool_option" "available" {
   count = var.node_image_id == null ? 1 : 0
 
-  compartment_id                 = var.compartment_ocid
+  compartment_id                 = local.effective_compartment_ocid
   node_pool_k8s_version          = local.kubernetes_version
   node_pool_option_id            = "all"
   node_pool_os_arch              = "aarch64"
   node_pool_os_type              = "OL8"
   should_list_all_patch_versions = true
+
+  depends_on = [terraform_data.compartment_config]
 }
 
 locals {
@@ -79,7 +126,7 @@ resource "terraform_data" "addons_config" {
 module "network" {
   source = "./modules/network"
 
-  compartment_ocid                      = var.compartment_ocid
+  compartment_ocid                      = local.effective_compartment_ocid
   vcn_cidr                              = var.vcn_cidr
   worker_subnet_cidr                    = var.worker_subnet_cidr
   api_subnet_cidr                       = var.api_subnet_cidr
@@ -89,12 +136,14 @@ module "network" {
   create_bastion                        = var.create_bastion
   admin_cidr                            = var.admin_cidr
   cluster_name                          = var.cluster_name
+
+  depends_on = [terraform_data.compartment_config]
 }
 
 module "compute" {
   source = "./modules/compute"
 
-  compartment_ocid         = var.compartment_ocid
+  compartment_ocid         = local.effective_compartment_ocid
   availability_domain      = local.availability_domain
   worker_subnet_id         = module.network.worker_subnet_id
   worker_subnet_cidr       = var.worker_subnet_cidr
@@ -104,12 +153,14 @@ module "compute" {
   nfs_private_ip           = var.nfs_private_ip
   nfs_boot_volume_size_gbs = var.nfs_boot_volume_size_gbs
   nfs_data_volume_size_gbs = var.nfs_data_volume_size_gbs
+
+  depends_on = [terraform_data.compartment_config]
 }
 
 module "oke" {
   source = "./modules/oke"
 
-  compartment_ocid          = var.compartment_ocid
+  compartment_ocid          = local.effective_compartment_ocid
   availability_domain       = local.availability_domain
   cluster_name              = var.cluster_name
   kubernetes_version        = local.kubernetes_version
@@ -123,12 +174,14 @@ module "oke" {
   vcn_id                    = module.network.vcn_id
   api_subnet_id             = module.network.api_subnet_id
   worker_subnet_id          = module.network.worker_subnet_id
+
+  depends_on = [terraform_data.compartment_config]
 }
 
 module "object_storage" {
   source = "./modules/object-storage"
 
-  compartment_ocid               = var.compartment_ocid
+  compartment_ocid               = local.effective_compartment_ocid
   tenancy_ocid                   = var.tenancy_ocid
   object_storage_namespace       = var.object_storage_namespace
   create_velero_bucket           = var.create_velero_bucket
@@ -139,7 +192,10 @@ module "object_storage" {
   velero_iam_group_name          = var.velero_iam_group_name
   velero_iam_policy_name         = var.velero_iam_policy_name
 
-  depends_on = [terraform_data.addons_config]
+  depends_on = [
+    terraform_data.compartment_config,
+    terraform_data.addons_config
+  ]
 }
 
 module "kubernetes_addons" {
@@ -196,6 +252,10 @@ resource "terraform_data" "free_tier_guardrails" {
 
 output "cluster_id" {
   value = module.oke.cluster_id
+}
+
+output "compartment_ocid" {
+  value = local.effective_compartment_ocid
 }
 
 output "region" {

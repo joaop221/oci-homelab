@@ -5,7 +5,42 @@ variable "region" {
 
 variable "compartment_ocid" {
   type        = string
-  description = "Compartment for the network, instances, OKE cluster, and bucket."
+  default     = null
+  description = "Existing compartment OCID when create_compartment is false."
+}
+
+variable "create_compartment" {
+  type        = bool
+  default     = false
+  description = "Create a dedicated compartment for this deployment instead of using compartment_ocid."
+}
+
+variable "compartment_parent_ocid" {
+  type        = string
+  default     = null
+  description = "Tenancy or parent compartment OCID under which the dedicated homelab compartment is created."
+}
+
+variable "compartment_name" {
+  type        = string
+  default     = "oci-homelab"
+  description = "Name of the dedicated compartment created when create_compartment is true."
+}
+
+variable "compartment_description" {
+  type        = string
+  default     = "Compartment for OCI homelab infrastructure managed by Terraform."
+  description = "Description of the dedicated compartment."
+}
+
+variable "compartment_freeform_tags" {
+  type = map(string)
+  default = {
+    ManagedBy = "Terraform"
+    Project   = "oci-homelab"
+    Purpose   = "homelab"
+  }
+  description = "Freeform tags applied to the dedicated compartment."
 }
 
 variable "tenancy_ocid" {
@@ -97,7 +132,7 @@ variable "velero_bucket_name" {
 variable "velero_bucket_compartment_ocid" {
   type        = string
   default     = null
-  description = "Compartment OCID for an existing Velero bucket; defaults to compartment_ocid."
+  description = "Compartment OCID for an existing Velero bucket; defaults to the configured homelab compartment."
 }
 
 variable "cluster_name" {

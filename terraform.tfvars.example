@@ -1,6 +1,8 @@
 region                   = "sa-saopaulo-1"
-compartment_ocid         = "ocid1.compartment.oc1..example"
 tenancy_ocid             = "ocid1.tenancy.oc1..example"
+create_compartment       = true
+compartment_parent_ocid  = "ocid1.tenancy.oc1..example"
+compartment_name         = "oci-homelab"
 object_storage_namespace = "your_object_storage_namespace"
 ssh_public_key           = "ssh-ed25519 AAAA..."
 admin_cidr               = "203.0.113.10/32"
