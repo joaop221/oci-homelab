@@ -69,7 +69,7 @@ flowchart TB
 
 ## Prerequisites
 
-- An OCI account and compartment
+- An OCI account and either an existing compartment or permission to create a dedicated compartment
 - OCI CLI configured with a usable profile
 - Terraform
 - `kubectl`
@@ -91,12 +91,14 @@ cp terraform.tfvars.example terraform.tfvars
 2. Update `terraform.tfvars` with your OCI values:
 
 - `region`
-- `compartment_ocid`
 - `tenancy_ocid`
+- `compartment_parent_ocid` (tenancy OCID or an existing parent compartment OCID)
 - `object_storage_namespace`
 - `ssh_public_key`
 - `admin_cidr`
 - A globally unique `velero_bucket_name`
+
+The example creates a dedicated `oci-homelab` compartment, tagged as Terraform-managed. The identity used by Terraform needs permission to create compartments under the selected parent and permission to manage the infrastructure resources in the new compartment. Terraform blocks compartment destruction by default and errors if the configured name already exists, rather than implicitly adopting an existing compartment. To continue using an existing compartment, set `create_compartment = false` and provide its OCID in `compartment_ocid`.
 
 Use your current public IP as `admin_cidr`, for example `203.0.113.10/32`.
 Terraform selects the latest OKE-supported Kubernetes version and a compatible ARM64 Oracle Linux node image for the configured region. Set `kubernetes_version` and `node_image_id` explicitly in `terraform.tfvars` if you want to pin them.
@@ -184,6 +186,7 @@ Regional Object Storage traffic uses a Service Gateway by default, keeping it on
 
 Useful Terraform outputs include:
 
+- `compartment_ocid`
 - `cluster_id`
 - `cluster_api_endpoint`
 - `kubeconfig_command`
@@ -219,9 +222,11 @@ When migrating existing local state, run `terraform init -migrate-state`. Create
 
 Terraform state contains sensitive addon values and Velero credentials. OCI returns a Customer Secret Key only when it is created, so losing state after enabling addons requires replacing the key and updating the Kubernetes Secret.
 
+Compartment creation is opt-in in the Terraform defaults to preserve existing deployments. Enabling it for a deployment already using an existing compartment changes the compartment used by its resources and can recreate them; do not switch an existing state without planning and handling resource migration explicitly. The managed compartment uses Terraform's `prevent_destroy` safeguard; remove that lifecycle guard only for an intentional teardown after reviewing the destroy plan.
+
 ## Destroy
 
-Back up infrastructure data and Terraform state before destroying the project:
+Back up infrastructure data and Terraform state before destroying the project. The managed compartment has a `prevent_destroy` lifecycle guard, so remove that guard from `oci_identity_compartment.homelab` only when intentionally deleting the compartment after its resources are removed.
 
 ```sh
 terraform destroy
