@@ -33,14 +33,20 @@ variable "compartment_description" {
   description = "Description of the dedicated compartment."
 }
 
-variable "compartment_freeform_tags" {
+variable "freeform_tags" {
   type = map(string)
   default = {
     ManagedBy = "Terraform"
     Project   = "oci-homelab"
     Purpose   = "homelab"
   }
-  description = "Freeform tags applied to the dedicated compartment."
+  description = "Default OCI freeform tags applied to all taggable resources created by this configuration."
+}
+
+variable "compartment_freeform_tags" {
+  type        = map(string)
+  default     = {}
+  description = "Additional freeform tags applied only to the dedicated compartment."
 }
 
 variable "tenancy_ocid" {

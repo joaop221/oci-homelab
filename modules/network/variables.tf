@@ -8,3 +8,4 @@ variable "create_object_storage_service_gateway" { type = bool }
 variable "create_bastion" { type = bool }
 variable "admin_cidr" { type = string }
 variable "cluster_name" { type = string }
+variable "freeform_tags" { type = map(string) }

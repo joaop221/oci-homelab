@@ -15,7 +15,7 @@ resource "oci_identity_compartment" "homelab" {
   compartment_id = var.compartment_parent_ocid
   description    = var.compartment_description
   enable_delete  = true
-  freeform_tags  = var.compartment_freeform_tags
+  freeform_tags  = merge(var.freeform_tags, var.compartment_freeform_tags)
   name           = var.compartment_name
 
   lifecycle {
@@ -136,6 +136,7 @@ module "network" {
   create_bastion                        = var.create_bastion
   admin_cidr                            = var.admin_cidr
   cluster_name                          = var.cluster_name
+  freeform_tags                         = var.freeform_tags
 
   depends_on = [terraform_data.compartment_config]
 }
@@ -153,6 +154,7 @@ module "compute" {
   nfs_private_ip           = var.nfs_private_ip
   nfs_boot_volume_size_gbs = var.nfs_boot_volume_size_gbs
   nfs_data_volume_size_gbs = var.nfs_data_volume_size_gbs
+  freeform_tags            = var.freeform_tags
 
   depends_on = [terraform_data.compartment_config]
 }
@@ -174,6 +176,7 @@ module "oke" {
   vcn_id                    = module.network.vcn_id
   api_subnet_id             = module.network.api_subnet_id
   worker_subnet_id          = module.network.worker_subnet_id
+  freeform_tags             = var.freeform_tags
 
   depends_on = [terraform_data.compartment_config]
 }
@@ -191,6 +194,7 @@ module "object_storage" {
   velero_iam_user_name           = var.velero_iam_user_name
   velero_iam_group_name          = var.velero_iam_group_name
   velero_iam_policy_name         = var.velero_iam_policy_name
+  freeform_tags                  = var.freeform_tags
 
   depends_on = [
     terraform_data.compartment_config,

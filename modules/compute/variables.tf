@@ -8,3 +8,4 @@ variable "nfs_vm_shape" { type = string }
 variable "nfs_private_ip" { type = string }
 variable "nfs_boot_volume_size_gbs" { type = number }
 variable "nfs_data_volume_size_gbs" { type = number }
+variable "freeform_tags" { type = map(string) }

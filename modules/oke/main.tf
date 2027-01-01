@@ -4,6 +4,7 @@ resource "oci_containerengine_cluster" "main" {
   name               = var.cluster_name
   type               = "BASIC_CLUSTER"
   vcn_id             = var.vcn_id
+  freeform_tags      = var.freeform_tags
 
   cluster_pod_network_options {
     cni_type = "FLANNEL_OVERLAY"
@@ -29,6 +30,7 @@ resource "oci_containerengine_node_pool" "system" {
   name               = "${var.cluster_name}-system"
   node_shape         = "VM.Standard.A1.Flex"
   ssh_public_key     = var.ssh_public_key
+  freeform_tags      = var.freeform_tags
 
   initial_node_labels {
     key   = "homelab/node-pool"
@@ -63,6 +65,7 @@ resource "oci_containerengine_node_pool" "general" {
   name               = "${var.cluster_name}-general"
   node_shape         = "VM.Standard.A1.Flex"
   ssh_public_key     = var.ssh_public_key
+  freeform_tags      = var.freeform_tags
 
   initial_node_labels {
     key   = "homelab/node-pool"

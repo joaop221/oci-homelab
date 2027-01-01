@@ -24,3 +24,4 @@ variable "region" { type = string }
 variable "vcn_id" { type = string }
 variable "api_subnet_id" { type = string }
 variable "worker_subnet_id" { type = string }
+variable "freeform_tags" { type = map(string) }
