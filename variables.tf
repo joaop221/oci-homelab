@@ -180,12 +180,12 @@ variable "system_pool" {
   default = {
     size          = 1
     ocpus         = 1
-    memory_in_gbs = 6
+    memory_in_gbs = 4
   }
 
   validation {
-    condition     = var.system_pool.size >= 1 && floor(var.system_pool.size) == var.system_pool.size && var.system_pool.ocpus >= 1 && var.system_pool.memory_in_gbs >= 6
-    error_message = "The system pool needs at least one node, 1 OCPU, and 6 GB memory per node."
+    condition     = var.system_pool.size >= 1 && floor(var.system_pool.size) == var.system_pool.size && var.system_pool.ocpus >= 1 && var.system_pool.memory_in_gbs >= 4
+    error_message = "The system pool needs at least one node, 1 OCPU, and 4 GB memory per node."
   }
 }
 
@@ -199,12 +199,12 @@ variable "general_pool" {
   default = {
     size          = 1
     ocpus         = 1
-    memory_in_gbs = 6
+    memory_in_gbs = 8
   }
 
   validation {
-    condition     = var.general_pool.size >= 1 && floor(var.general_pool.size) == var.general_pool.size && var.general_pool.ocpus >= 1 && var.general_pool.memory_in_gbs >= 6
-    error_message = "The general pool needs at least one node, 1 OCPU, and 6 GB memory per node."
+    condition     = var.general_pool.size >= 1 && floor(var.general_pool.size) == var.general_pool.size && var.general_pool.ocpus >= 1 && var.general_pool.memory_in_gbs >= 4
+    error_message = "The general pool needs at least one node, 1 OCPU, and 4 GB memory per node."
   }
 }
 

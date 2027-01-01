@@ -23,12 +23,12 @@ freeform_tags = {
 system_pool = {
   size          = 1
   ocpus         = 1
-  memory_in_gbs = 6
+  memory_in_gbs = 4
 }
 general_pool = {
   size          = 1
   ocpus         = 1
-  memory_in_gbs = 6
+  memory_in_gbs = 8
 }
 
 cluster_api_private                  = true
