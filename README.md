@@ -102,6 +102,8 @@ The configuration applies the `freeform_tags` map to all created OCI resources t
 
 The example creates a dedicated `oci-homelab` compartment, tagged as Terraform-managed. The identity used by Terraform needs permission to create compartments under the selected parent and permission to manage the infrastructure resources in the new compartment. Terraform blocks compartment destruction by default and errors if the configured name already exists, rather than implicitly adopting an existing compartment. To continue using an existing compartment, set `create_compartment = false` and provide its OCID in `compartment_ocid`.
 
+The Velero bucket uses the created compartment by default, or the configured existing compartment when compartment creation is disabled. Set `velero_bucket_compartment_ocid` only to place the bucket in a different compartment; the bucket and its IAM policy use the same selected compartment.
+
 Use your current public IP as `admin_cidr`, for example `203.0.113.10/32`.
 Terraform selects the latest OKE-supported Kubernetes version and a compatible ARM64 Oracle Linux node image for the configured region. Set `kubernetes_version` and `node_image_id` explicitly in `terraform.tfvars` if you want to pin them.
 
@@ -224,7 +226,7 @@ When migrating existing local state, run `terraform init -migrate-state`. Create
 
 Terraform state contains sensitive addon values and Velero credentials. OCI returns a Customer Secret Key only when it is created, so losing state after enabling addons requires replacing the key and updating the Kubernetes Secret.
 
-Compartment creation is opt-in in the Terraform defaults to preserve existing deployments. Enabling it for a deployment already using an existing compartment changes the compartment used by its resources and can recreate them; do not switch an existing state without planning and handling resource migration explicitly. The managed compartment uses Terraform's `prevent_destroy` safeguard; remove that lifecycle guard only for an intentional teardown after reviewing the destroy plan.
+Compartment creation is enabled by default. For an existing deployment that uses an existing compartment, explicitly set `create_compartment = false` and provide its OCID in `compartment_ocid`; changing the compartment used by existing resources can recreate them, so review the plan and handle any state migration explicitly. The managed compartment uses Terraform's `prevent_destroy` safeguard; remove that lifecycle guard only for an intentional teardown after reviewing the destroy plan.
 
 ## Destroy
 

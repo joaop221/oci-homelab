@@ -11,7 +11,7 @@ variable "compartment_ocid" {
 
 variable "create_compartment" {
   type        = bool
-  default     = false
+  default     = true
   description = "Create a dedicated compartment for this deployment instead of using compartment_ocid."
 }
 
@@ -138,7 +138,7 @@ variable "velero_bucket_name" {
 variable "velero_bucket_compartment_ocid" {
   type        = string
   default     = null
-  description = "Compartment OCID for an existing Velero bucket; defaults to the configured homelab compartment."
+  description = "Optional compartment OCID for the Velero bucket; defaults to the created or configured homelab compartment."
 }
 
 variable "cluster_name" {

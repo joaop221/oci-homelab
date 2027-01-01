@@ -1,6 +1,6 @@
 resource "oci_objectstorage_bucket" "velero" {
   count          = var.create_velero_bucket ? 1 : 0
-  compartment_id = var.compartment_ocid
+  compartment_id = coalesce(var.velero_bucket_compartment_ocid, var.compartment_ocid)
   name           = var.velero_bucket_name
   namespace      = var.object_storage_namespace
   access_type    = "NoPublicAccess"
