@@ -8,6 +8,11 @@ ssh_public_key           = "ssh-ed25519 AAAA..."
 admin_cidr               = "203.0.113.10/32"
 
 cluster_name       = "homelab-oke"
+freeform_tags = {
+  ManagedBy = "Terraform"
+  Project   = "oci-homelab"
+  Purpose   = "homelab"
+}
 # By default, Terraform selects the latest OKE-supported Kubernetes version
 # and a compatible ARM64 Oracle Linux node image for the selected region.
 # Set these to pin specific versions/images if needed.

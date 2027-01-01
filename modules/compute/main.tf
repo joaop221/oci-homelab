@@ -17,11 +17,13 @@ resource "oci_core_instance" "nfs" {
   availability_domain = var.availability_domain
   display_name        = "homelab-oke-v3-nfs"
   shape               = var.nfs_vm_shape
+  freeform_tags       = var.freeform_tags
 
   create_vnic_details {
     subnet_id        = var.worker_subnet_id
     private_ip       = var.nfs_private_ip
     assign_public_ip = false
+    freeform_tags    = var.freeform_tags
   }
 
   source_details {
@@ -43,6 +45,7 @@ resource "oci_core_volume" "nfs_data" {
   availability_domain = var.availability_domain
   display_name        = "homelab-oke-v3-nfs-data"
   size_in_gbs         = var.nfs_data_volume_size_gbs
+  freeform_tags       = var.freeform_tags
 }
 
 resource "oci_core_volume_attachment" "nfs_data" {

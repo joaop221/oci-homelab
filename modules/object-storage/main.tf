@@ -5,6 +5,7 @@ resource "oci_objectstorage_bucket" "velero" {
   namespace      = var.object_storage_namespace
   access_type    = "NoPublicAccess"
   storage_tier   = "Standard"
+  freeform_tags  = var.freeform_tags
 }
 
 resource "oci_identity_user" "velero" {
@@ -12,6 +13,7 @@ resource "oci_identity_user" "velero" {
   compartment_id = coalesce(var.tenancy_ocid, var.compartment_ocid)
   name           = var.velero_iam_user_name
   description    = "Dedicated Object Storage user for Velero backups."
+  freeform_tags  = var.freeform_tags
 }
 
 resource "oci_identity_user_capabilities_management" "velero" {
@@ -29,6 +31,7 @@ resource "oci_identity_group" "velero" {
   compartment_id = coalesce(var.tenancy_ocid, var.compartment_ocid)
   name           = var.velero_iam_group_name
   description    = "Restricted Object Storage access for Velero backups."
+  freeform_tags  = var.freeform_tags
 }
 
 resource "oci_identity_user_group_membership" "velero" {
@@ -42,6 +45,7 @@ resource "oci_identity_policy" "velero" {
   compartment_id = coalesce(var.tenancy_ocid, var.compartment_ocid)
   name           = var.velero_iam_policy_name
   description    = "Limit Velero Object Storage access to its backup bucket."
+  freeform_tags  = var.freeform_tags
   statements = [
     format(
       "Allow group %s to read buckets in compartment id %s where target.bucket.name = '%s'",

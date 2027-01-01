@@ -8,3 +8,4 @@ variable "deploy_addons" { type = bool }
 variable "velero_iam_user_name" { type = string }
 variable "velero_iam_group_name" { type = string }
 variable "velero_iam_policy_name" { type = string }
+variable "freeform_tags" { type = map(string) }

@@ -3,6 +3,7 @@ resource "oci_core_vcn" "main" {
   cidr_blocks    = [var.vcn_cidr]
   display_name   = "homelab-oke-v3"
   dns_label      = "homelabv3"
+  freeform_tags  = var.freeform_tags
 }
 
 resource "oci_core_nat_gateway" "main" {
@@ -10,6 +11,7 @@ resource "oci_core_nat_gateway" "main" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-nat"
+  freeform_tags  = var.freeform_tags
 }
 
 data "oci_core_services" "object_storage" {
@@ -27,6 +29,7 @@ resource "oci_core_service_gateway" "object_storage" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-object-storage"
+  freeform_tags  = var.freeform_tags
 
   services {
     service_id = data.oci_core_services.object_storage[0].services[0].id
@@ -39,12 +42,14 @@ resource "oci_core_internet_gateway" "api" {
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-api-igw"
   enabled        = true
+  freeform_tags  = var.freeform_tags
 }
 
 resource "oci_core_route_table" "private" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-private-routes"
+  freeform_tags  = var.freeform_tags
 
   dynamic "route_rules" {
     for_each = var.create_nat_gateway ? [1] : []
@@ -70,6 +75,7 @@ resource "oci_core_route_table" "api_public" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-api-public-routes"
+  freeform_tags  = var.freeform_tags
 
   route_rules {
     destination       = "0.0.0.0/0"
@@ -82,6 +88,7 @@ resource "oci_core_security_list" "workers" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-workers"
+  freeform_tags  = var.freeform_tags
 
   egress_security_rules {
     destination      = "0.0.0.0/0"
@@ -120,6 +127,7 @@ resource "oci_core_security_list" "api" {
   compartment_id = var.compartment_ocid
   vcn_id         = oci_core_vcn.main.id
   display_name   = "homelab-oke-v3-api"
+  freeform_tags  = var.freeform_tags
 
   egress_security_rules {
     destination      = "0.0.0.0/0"
@@ -150,6 +158,7 @@ resource "oci_core_subnet" "workers" {
   prohibit_public_ip_on_vnic = true
   route_table_id             = oci_core_route_table.private.id
   security_list_ids          = [oci_core_security_list.workers.id]
+  freeform_tags              = var.freeform_tags
 }
 
 resource "oci_core_subnet" "api" {
@@ -161,6 +170,7 @@ resource "oci_core_subnet" "api" {
   prohibit_public_ip_on_vnic = var.cluster_api_private
   route_table_id             = var.cluster_api_private ? oci_core_route_table.private.id : oci_core_route_table.api_public[0].id
   security_list_ids          = [oci_core_security_list.api.id]
+  freeform_tags              = var.freeform_tags
 }
 
 resource "oci_bastion_bastion" "main" {
@@ -171,4 +181,5 @@ resource "oci_bastion_bastion" "main" {
   name                         = "${var.cluster_name}-bastion"
   client_cidr_block_allow_list = [var.admin_cidr]
   max_session_ttl_in_seconds   = 10800
+  freeform_tags                = var.freeform_tags
 }

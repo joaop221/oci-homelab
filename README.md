@@ -98,6 +98,8 @@ cp terraform.tfvars.example terraform.tfvars
 - `admin_cidr`
 - A globally unique `velero_bucket_name`
 
+The configuration applies the `freeform_tags` map to all created OCI resources that support tagging. Its defaults identify Terraform management, the project, and its homelab purpose; override the map in `terraform.tfvars` to suit your inventory. Tags can be assigned only to OCI resources whose service supports them, so Terraform helper objects, volume attachments, IAM membership/capability/customer-key objects, and Kubernetes/Helm addon resources are not tagged by OCI tags. OCI also creates some resources implicitly, such as the NFS VM boot volume and OKE worker infrastructure, which these Terraform resource schemas do not expose for tagging. When creating a dedicated compartment, `compartment_freeform_tags` can add or override tags on that compartment only.
+
 The example creates a dedicated `oci-homelab` compartment, tagged as Terraform-managed. The identity used by Terraform needs permission to create compartments under the selected parent and permission to manage the infrastructure resources in the new compartment. Terraform blocks compartment destruction by default and errors if the configured name already exists, rather than implicitly adopting an existing compartment. To continue using an existing compartment, set `create_compartment = false` and provide its OCID in `compartment_ocid`.
 
 Use your current public IP as `admin_cidr`, for example `203.0.113.10/32`.
