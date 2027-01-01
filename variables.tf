@@ -203,8 +203,8 @@ variable "general_pool" {
   }
 
   validation {
-    condition     = var.general_pool.size >= 1 && floor(var.general_pool.size) == var.general_pool.size && var.general_pool.ocpus >= 1 && var.general_pool.memory_in_gbs >= 8
-    error_message = "The general pool needs at least one node, 1 OCPU, and 8 GB memory per node."
+    condition     = var.general_pool.size >= 1 && floor(var.general_pool.size) == var.general_pool.size && var.general_pool.ocpus >= 1 && var.general_pool.memory_in_gbs >= 4
+    error_message = "The general pool needs at least one node, 1 OCPU, and 4 GB memory per node."
   }
 }
 
