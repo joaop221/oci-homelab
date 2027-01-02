@@ -45,6 +45,10 @@ data "oci_identity_availability_domains" "ads" {
   depends_on = [terraform_data.compartment_config]
 }
 
+data "oci_objectstorage_namespace" "current" {
+  compartment_id = local.effective_compartment_ocid
+}
+
 data "oci_containerengine_cluster_option" "available" {
   count = var.kubernetes_version == null ? 1 : 0
 
@@ -69,7 +73,8 @@ data "oci_containerengine_node_pool_option" "available" {
 }
 
 locals {
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
+  availability_domain      = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
+  object_storage_namespace = var.object_storage_namespace != null && trimspace(var.object_storage_namespace) != "" ? var.object_storage_namespace : data.oci_objectstorage_namespace.current.namespace
   # Zero-padding makes lexical sorting select the numerically latest semantic version.
   kubernetes_version = var.kubernetes_version != null ? var.kubernetes_version : split("|", reverse(sort([
     for version in data.oci_containerengine_cluster_option.available[0].kubernetes_versions :
@@ -186,7 +191,7 @@ module "object_storage" {
 
   compartment_ocid               = local.effective_compartment_ocid
   tenancy_ocid                   = var.tenancy_ocid
-  object_storage_namespace       = var.object_storage_namespace
+  object_storage_namespace       = local.object_storage_namespace
   create_velero_bucket           = var.create_velero_bucket
   velero_bucket_name             = var.velero_bucket_name
   velero_bucket_compartment_ocid = var.velero_bucket_compartment_ocid
@@ -210,7 +215,7 @@ module "kubernetes_addons" {
   nfs_share                      = var.nfs_share
   region                         = var.region
   velero_bucket_name             = var.velero_bucket_name
-  velero_s3_endpoint             = var.velero_s3_endpoint != null ? var.velero_s3_endpoint : "https://${var.object_storage_namespace}.compat.objectstorage.${var.region}.oraclecloud.com"
+  velero_s3_endpoint             = var.velero_s3_endpoint != null ? var.velero_s3_endpoint : "https://${local.object_storage_namespace}.compat.objectstorage.${var.region}.oraclecloud.com"
   velero_credentials_secret_name = var.velero_credentials_secret_name
   velero_chart_version           = var.velero_chart_version
   nfs_csi_chart_version          = var.nfs_csi_chart_version

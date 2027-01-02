@@ -57,7 +57,8 @@ variable "tenancy_ocid" {
 
 variable "object_storage_namespace" {
   type        = string
-  description = "Object Storage namespace for the Velero bucket."
+  default     = null
+  description = "Optional Object Storage namespace for the Velero bucket. When null, discover it from OCI."
 }
 
 variable "ssh_public_key" {

@@ -93,7 +93,7 @@ cp terraform.tfvars.example terraform.tfvars
 - `region`
 - `tenancy_ocid`
 - `compartment_parent_ocid` (tenancy OCID or an existing parent compartment OCID)
-- `object_storage_namespace`
+- `object_storage_namespace` (optional; discovered automatically from OCI when omitted)
 - `ssh_public_key`
 - `admin_cidr`
 - A globally unique `velero_bucket_name`
