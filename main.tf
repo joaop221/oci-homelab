@@ -73,7 +73,7 @@ data "oci_containerengine_node_pool_option" "available" {
 }
 
 locals {
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
+  availability_domain      = data.oci_identity_availability_domains.ads.availability_domains[var.ad_index].name
   object_storage_namespace = var.object_storage_namespace != null && trimspace(var.object_storage_namespace) != "" ? var.object_storage_namespace : data.oci_objectstorage_namespace.current.namespace
   # Zero-padding makes lexical sorting select the numerically latest semantic version.
   kubernetes_version = var.kubernetes_version != null ? var.kubernetes_version : split("|", reverse(sort([
